@@ -6,6 +6,7 @@ struct PodaApp: App {
 
     init() {
         menuBarController = MenuBarController()
+        NotificationManager.shared.requestPermission()
     }
 
     var body: some Scene {
