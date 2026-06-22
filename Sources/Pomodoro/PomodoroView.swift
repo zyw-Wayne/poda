@@ -3,6 +3,9 @@ import SwiftUI
 /// Main pomodoro timer view displayed in the floating panel.
 struct PomodoroView: View {
     @StateObject private var engine = PomodoroEngine()
+    @StateObject private var noiseGenerator = NoiseGenerator()
+    @State private var noiseType: NoiseType = .white
+    @State private var noiseVolume: Double = 0.5
 
     var body: some View {
         VStack(spacing: 16) {
@@ -56,12 +59,48 @@ struct PomodoroView: View {
                         .frame(width: 8, height: 8)
                 }
             }
+
+            // Noise controls
+            noiseControls
         }
         .padding(24)
         .onAppear {
             if engine.state == .idle && engine.cycleCount > 0 {
                 // Restore state after panel reappears
             }
+        }
+        .onDisappear {
+            noiseGenerator.stop()
+        }
+    }
+
+    // MARK: - Noise Controls
+
+    var noiseControls: some View {
+        HStack(spacing: 12) {
+            ForEach(NoiseType.allCases) { type in
+                Button(action: {
+                    if noiseType == type {
+                        noiseGenerator.stop()
+                    } else {
+                        noiseType = type
+                        noiseGenerator.play(type: type, volume: noiseVolume)
+                    }
+                }) {
+                    Image(systemName: noiseIcon(for: type))
+                        .foregroundStyle(noiseType == type ? .blue : .secondary)
+                }
+            }
+        }
+    }
+
+    private func noiseIcon(for type: NoiseType) -> String {
+        switch type {
+        case .white: return "waveform"
+        case .pink: return "waveform.path.badge.plus"
+        case .brown: return "waveform.circle"
+        case .rain: return "cloud.rain"
+        case .ocean: return "waveform.path.ecg"
         }
     }
 

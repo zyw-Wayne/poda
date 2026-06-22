@@ -213,6 +213,56 @@
           "text" : "Completed 4 pomodoros."
         }
       }
+    },
+    {
+      "id" : "noise.white",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "White"
+        }
+      }
+    },
+    {
+      "id" : "noise.pink",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Pink"
+        }
+      }
+    },
+    {
+      "id" : "noise.brown",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Brown"
+        }
+      }
+    },
+    {
+      "id" : "noise.rain",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Rain"
+        }
+      }
+    },
+    {
+      "id" : "noise.ocean",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Ocean"
+        }
+      }
     }
   ]
 }
