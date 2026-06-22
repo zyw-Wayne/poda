@@ -1,0 +1,118 @@
+{
+  "sourceLanguage" : "en",
+  "targetLanguages" : [
+    "zh-Hans"
+  ],
+  "units" : [
+    {
+      "id" : "menu.start",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Start"
+        }
+      }
+    },
+    {
+      "id" : "menu.stop",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Stop"
+        }
+      }
+    },
+    {
+      "id" : "menu.settings",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Settings"
+        }
+      }
+    },
+    {
+      "id" : "menu.quit",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Quit Poda"
+        }
+      }
+    },
+    {
+      "id" : "button.start",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Start"
+        }
+      }
+    },
+    {
+      "id" : "button.pause",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Pause"
+        }
+      }
+    },
+    {
+      "id" : "button.stop",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Stop"
+        }
+      }
+    },
+    {
+      "id" : "button.reset",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Reset"
+        }
+      }
+    },
+    {
+      "id" : "phase.working",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Focus Time"
+        }
+      }
+    },
+    {
+      "id" : "phase.breaking",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Break Time"
+        }
+      }
+    },
+    {
+      "id" : "phase.inactive",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Ready"
+        }
+      }
+    }
+  ]
+}
