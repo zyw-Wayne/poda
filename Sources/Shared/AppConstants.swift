@@ -1,52 +1,22 @@
 import Foundation
 
-/// Constants shared across the entire Poda application.
+/// Centralized app constants. Changing a value here must propagate to all consumers.
 enum AppConstants {
 
-    // MARK: - Identity
-
-    /// The bundle identifier for Poda.
+    /// Bundle identifier used for UserDefaults and App Support paths.
     static let bundleIdentifier = "com.zyw-wayne.poda"
 
-    /// The display name of the application.
-    static let appName = "Poda"
+    /// Application Support directory: ~/Library/Application Support/com.zyw-wayne.poda
+    static let appSupportDirectory: URL = {
+        let urls = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)
+        return urls[0].appendingPathComponent(bundleIdentifier, isDirectory: true)
+    }()
 
-    // MARK: - Pomodoro Defaults
-
-    /// Default duration of a work session in seconds (25 minutes).
-    static let defaultWorkDuration: TimeInterval = 25 * 60
-
-    /// Default duration of a short break in seconds (5 minutes).
-    static let defaultShortBreakDuration: TimeInterval = 5 * 60
-
-    /// Default duration of a long break in seconds (15 minutes).
-    static let defaultLongBreakDuration: TimeInterval = 15 * 60
-
-    /// Number of work sessions before a long break.
-    static let sessionsBeforeLongBreak = 4
-
-    // MARK: - UserDefaults Keys
-
-    /// Key for storing the current locale identifier.
-    static let localeKey = "com.zyw-wayne.poda.locale"
-
-    /// Key for storing the preferred noise type identifier.
-    static let noiseTypeKey = "com.zyw-wayne.poda.noiseType"
-
-    /// Key for storing the user-chosen work duration.
-    static let workDurationKey = "com.zyw-wayne.poda.workDuration"
-
-    /// Key for storing the user-chosen short break duration.
-    static let shortBreakDurationKey = "com.zyw-wayne.poda.shortBreakDuration"
-
-    /// Key for storing the user-chosen long break duration.
-    static let longBreakDurationKey = "com.zyw-wayne.poda.longBreakDuration"
-
-    // MARK: - Notification Identifiers
-
-    /// User-defined notification identifier for pomodoro session start.
-    static let sessionStartNotificationIdentifier = "com.zyw-wayne.poda.notification.sessionStart"
-
-    /// User-defined notification identifier for pomodoro session end.
-    static let sessionEndNotificationIdentifier = "com.zyw-wayne.poda.notification.sessionEnd"
+    /// Default pomodoro durations in seconds.
+    enum Pomodoro {
+        static let workDuration: TimeInterval = 25 * 60
+        static let shortBreakDuration: TimeInterval = 5 * 60
+        static let longBreakDuration: TimeInterval = 15 * 60
+        static let cyclesBeforeLongBreak = 4
+    }
 }
