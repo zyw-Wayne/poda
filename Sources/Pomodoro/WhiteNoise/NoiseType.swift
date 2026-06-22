@@ -1,41 +1,28 @@
 import Foundation
 
-/// Represents a type of white noise that can be generated.
-public enum NoiseType: String, CaseIterable, Identifiable {
+/// Types of white noise that can be generated programmatically.
+enum NoiseType: String, CaseIterable, Identifiable {
+    var id: String { rawValue }
 
-    /// White noise: equal energy per frequency.
     case white
-
-    /// Pink noise: equal energy per octave.
     case pink
-
-    /// Brown noise: energy decreases with frequency squared.
     case brown
+    case rain
+    case ocean
 
-    /// The unique identifier for this noise type (matches the raw value).
-    public var id: String { rawValue }
-
-    /// Human-readable display name.
-    public var displayName: String {
+    /// Human-readable label for display in UI.
+    var displayName: String {
         switch self {
         case .white:
-            return "White Noise"
+            return String(localized: "noise.white")
         case .pink:
-            return "Pink Noise"
+            return String(localized: "noise.pink")
         case .brown:
-            return "Brown Noise"
-        }
-    }
-
-    /// A brief description for accessibility.
-    public var description: String {
-        switch self {
-        case .white:
-            return "Flat spectral density across all frequencies."
-        case .pink:
-            return "Power density decreases by 3 dB per octave."
-        case .brown:
-            return "Power density decreases by 6 dB per octave."
+            return String(localized: "noise.brown")
+        case .rain:
+            return String(localized: "noise.rain")
+        case .ocean:
+            return String(localized: "noise.ocean")
         }
     }
 }

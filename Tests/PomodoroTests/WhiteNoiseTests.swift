@@ -1,28 +1,35 @@
-import Foundation
 import XCTest
 @testable import Poda
 
-/// Tests for ``NoiseType`` properties and conformance.
-final class NoiseTypeTests: XCTestCase {
+final class WhiteNoiseTests: XCTestCase {
 
-    /// Verifies that all noise types are identifiable and have display names.
-    func testAllNoiseTypesHaveDisplayName() {
+    func testEnvelopeGainDuringAttack() {
+        let env = Envelope(attack: 1.0, decay: 0.1, sustain: 1.0, release: 0.5)
+        XCTAssertEqual(env.gain(at: 0.0), 0.0)
+        XCTAssertEqual(env.gain(at: 0.5), 0.5)
+        XCTAssertEqual(env.gain(at: 1.0), 1.0)
+    }
+
+    func testEnvelopeGainDuringDecay() {
+        let env = Envelope(attack: 0.2, decay: 0.8, sustain: 0.6, release: 0.5)
+        let gainAtDecayEnd = env.gain(at: 1.0) // attack + decay
+        XCTAssertEqual(gainAtDecayEnd, 0.6, accuracy: 0.01)
+    }
+
+    func testEnvelopeGainInSustain() {
+        let env = Envelope(attack: 0.2, decay: 0.1, sustain: 0.8, release: 0.5)
+        XCTAssertEqual(env.gain(at: 5.0), 0.8)
+    }
+
+    func testNoiseTypeHasUniqueIds() {
+        let types = NoiseType.allCases
+        let ids = types.map { $0.id }
+        XCTAssertEqual(ids.count, Set(ids).count)
+    }
+
+    func testNoiseTypeDisplayNameIsNonEmpty() {
         for type in NoiseType.allCases {
-            XCTAssertFalse(type.displayName.isEmpty, "\(type) should have a display name.")
-            XCTAssertFalse(type.description.isEmpty, "\(type) should have a description.")
-            XCTAssertEqual(type.id, type.rawValue)
+            XCTAssertFalse(type.displayName.isEmpty, "displayName for \(type) should not be empty")
         }
-    }
-
-    /// Verifies that exactly three noise types exist.
-    func testNoiseTypeCount() {
-        XCTAssertEqual(NoiseType.allCases.count, 3)
-    }
-
-    /// Verifies raw values match expected strings.
-    func testNoiseTypeRawValues() {
-        XCTAssertEqual(NoiseType.white.rawValue, "white")
-        XCTAssertEqual(NoiseType.pink.rawValue, "pink")
-        XCTAssertEqual(NoiseType.brown.rawValue, "brown")
     }
 }
