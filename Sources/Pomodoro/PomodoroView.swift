@@ -1,154 +1,120 @@
 import SwiftUI
 
-/// Displays the core pomodoro UI: timer circle, phase label, and control buttons.
-public struct PomodoroView: View {
+/// Main pomodoro timer view displayed in the floating panel.
+struct PomodoroView: View {
+    @StateObject private var engine = PomodoroEngine()
 
-    /// The shared pomodoro engine driving this view.
-    private let engine: PomodoroEngine
-
-    /// Initializes a new pomodoro view.
-    /// - Parameter engine: The ``PomodoroEngine`` instance to observe.
-    public init(engine: PomodoroEngine = PomodoroEngine()) {
-        self.engine = engine
-    }
-
-    public var body: some View {
+    var body: some View {
         VStack(spacing: 16) {
-            phaseLabel
-            timerDisplay
-            controlButtons
+            // Phase indicator
+            Text(phaseLabel)
+                .font(.headline)
+                .foregroundStyle(.secondary)
+
+            // Circular progress ring
+            ZStack {
+                Circle()
+                    .stroke(lineWidth: 8)
+                    .foregroundStyle(Color.gray.opacity(0.2))
+
+                Circle()
+                    .trim(from: 0, to: progress)
+                    .stroke(style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                    .foregroundStyle(phaseColor)
+                    .rotationEffect(.degrees(-90))
+
+                // Time display
+                Text(timeDisplay)
+                    .font(.system(size: 36, weight: .medium, design: .monospaced))
+            }
+            .frame(width: 160, height: 160)
+
+            // Control buttons
+            HStack(spacing: 24) {
+                Button(action: { engine.reset() }) {
+                    Image(systemName: "xmark.circle")
+                        .font(.title2)
+                }
+                .disabled(engine.state == .idle)
+
+                Button(action: startAction) {
+                    Image(systemName: startIcon)
+                        .font(.title2)
+                }
+
+                Button(action: { engine.skip() }) {
+                    Image(systemName: "forward.fill")
+                        .font(.title2)
+                }
+            }
+
+            // Cycle dots
+            HStack(spacing: 8) {
+                ForEach(0..<AppConstants.Pomodoro.cyclesBeforeLongBreak, id: \.self) { i in
+                    Circle()
+                        .fill(i < engine.cycleCount ? phaseColor : Color.gray.opacity(0.3))
+                        .frame(width: 8, height: 8)
+                }
+            }
         }
-        .padding()
-        .onReceive(engine.$sessionState) { _ in }
-        .onReceive(engine.$remainingTime) { _ in }
-        .onReceive(engine.$completedSessions) { _ in }
+        .padding(24)
+        .onAppear {
+            if engine.state == .idle && engine.cycleCount > 0 {
+                // Restore state after panel reappears
+            }
+        }
     }
-
-    // MARK: - Subviews
-
-    /// A label indicating whether the current phase is Work or Break.
-    private var phaseLabel: some View {
-        Text(phaseText)
-            .font(.headline)
-            .foregroundStyle(phaseColor)
-    }
-
-    /// A monospaced numeric display of the remaining time.
-    private var timerDisplay: some View {
-        Text(formatTime(engine.remainingTime))
-            .font(.system(size: 64, design: .monospaced, weight: .thin))
-    }
-
-    /// Row of control buttons: start, pause/resume, stop, reset.
-    private var controlButtons: some View {
-        HStack(spacing: 12) {
-            startButton
-            pauseButton
-            stopButton
-            resetButton
-        }
-    }
-
-    private var startButton: some Button {
-            Button(action: handleStart, label: {
-                Image(systemName: "play.circle.fill")
-                    .font(.title2)
-            })
-            .buttonStyle(.plain)
-            .help(LocalizationManager.shared.localize(key: "button.start"))
-        }
-
-    private var pauseButton: some Button {
-            Button(action: handlePause, label: {
-                Image(systemName: "pause.circle.fill")
-                    .font(.title2)
-            })
-            .buttonStyle(.plain)
-            .help(LocalizationManager.shared.localize(key: "button.pause"))
-        }
-
-    private var stopButton: some Button {
-            Button(action: handleStop, label: {
-                Image(systemName: "stop.circle.fill")
-                    .font(.title2)
-            })
-            .buttonStyle(.plain)
-            .help(LocalizationManager.shared.localize(key: "button.stop"))
-        }
-
-    private var resetButton: some Button {
-            Button(action: handleReset, label: {
-                Image(systemName: "arrow.counterclockwise.circle.fill")
-                    .font(.title2)
-            })
-            .buttonStyle(.plain)
-            .help(LocalizationManager.shared.localize(key: "button.reset"))
-        }
 
     // MARK: - Computed Properties
 
-    private var phaseText: String {
-        switch engine.sessionState {
-        case .working:
-            return LocalizationManager.shared.localize(key: "phase.working")
-        case .breaking:
-            return LocalizationManager.shared.localize(key: "phase.breaking")
-        case .inactive:
-            return LocalizationManager.shared.localize(key: "phase.inactive")
+    private var progress: Double {
+        guard engine.currentPhase.duration > 0 else { return 0 }
+        return 1.0 - (engine.remainingTime / engine.currentPhase.duration)
+    }
+
+    private var timeDisplay: String {
+        let minutes = Int(engine.remainingTime) / 60
+        let seconds = Int(engine.remainingTime) % 60
+        return String(format: "%02d:%02d", minutes, seconds)
+    }
+
+    private var phaseLabel: String {
+        switch engine.currentPhase {
+        case .work:
+            return String(localized: "phase.work")
+        case .shortBreak:
+            return String(localized: "phase.shortBreak")
+        case .longBreak:
+            return String(localized: "phase.longBreak")
         }
     }
 
     private var phaseColor: Color {
-        switch engine.sessionState {
-        case .working:
-            return .accentColor
-        case .breaking:
-            return .green
-        case .inactive:
-            return .secondary
+        switch engine.currentPhase {
+        case .work:
+            return Color.orange
+        case .shortBreak, .longBreak:
+            return Color.green
         }
     }
 
-    // MARK: - Formatting
-
-    /// Formats a time interval as HH:MM:SS.
-    /// - Parameter time: The time interval to format.
-    /// - Returns: A human-readable string like "00:25:00".
-    private func formatTime(_ time: TimeInterval) -> String {
-        let hours = Int(time) / 3600
-        let minutes = (Int(time) % 3600) / 60
-        let seconds = Int(time) % 60
-        return String(format: "%02d:%02d:%02d", hours, minutes, seconds)
-    }
-
-    // MARK: - Action Handlers
-
-    private func handleStart() {
-        try? engine.startSession()
-    }
-
-    private func handlePause() {
-        if engine.sessionState.isActive {
-            try? engine.pauseSession()
+    private var startIcon: String {
+        switch engine.state {
+        case .idle, .paused:
+            return "play.fill"
+        case .running:
+            return "pause.fill"
         }
     }
 
-    private func handleStop() {
-        try? engine.stopSession()
-    }
-
-    private func handleReset() {
-        engine.reset()
-    }
-}
-
-// MARK: - Preview
-
-#if DEBUG
-struct PomodoroView_Previews: PreviewProvider {
-    static var previews: some View {
-        PomodoroView()
-            .previewDisplayName("Pomodoro View")
+    private func startAction() {
+        switch engine.state {
+        case .idle:
+            engine.start()
+        case .paused:
+            engine.resume()
+        case .running:
+            engine.pause()
+        }
     }
 }
-#endif

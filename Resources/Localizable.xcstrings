@@ -85,6 +85,36 @@
       }
     },
     {
+      "id" : "phase.work",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Focus"
+        }
+      }
+    },
+    {
+      "id" : "phase.shortBreak",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Short Break"
+        }
+      }
+    },
+    {
+      "id" : "phase.longBreak",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Long Break"
+        }
+      }
+    },
+    {
       "id" : "phase.working",
       "unit" : {
         "string" : {
@@ -111,6 +141,76 @@
           "contentType" : "plaintext",
           "flow" : "block",
           "text" : "Ready"
+        }
+      }
+    },
+    {
+      "id" : "menu.pomodoro",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Pomodoro"
+        }
+      }
+    },
+    {
+      "id" : "notification.workComplete",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Focus complete!"
+        }
+      }
+    },
+    {
+      "id" : "notification.workCompleteBody",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Take a 5 minute break."
+        }
+      }
+    },
+    {
+      "id" : "notification.breakComplete",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Break over!"
+        }
+      }
+    },
+    {
+      "id" : "notification.breakCompleteBody",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Ready for the next pomodoro?"
+        }
+      }
+    },
+    {
+      "id" : "notification.longBreakComplete",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Great work!"
+        }
+      }
+    },
+    {
+      "id" : "notification.longBreakCompleteBody",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Completed 4 pomodoros."
         }
       }
     }
