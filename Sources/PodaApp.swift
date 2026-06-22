@@ -5,8 +5,8 @@ struct PodaApp: App {
 
     var body: some Scene {
         // The app lives in the menu bar; no main window.
-        MenuBarextra {
-            Content View
+        MenuBarExtra {
+            ContentView
         } label: {
             // Placeholder icon; replaced by the proper template image in later tasks.
             Image(systemName: "timer")
