@@ -1,84 +1,70 @@
-import Cocoa
 import SwiftUI
+import AppKit
 
-/// Controls the menu bar extra and its associated popup menu.
-public final class MenuBarController: NSObject, NSApplicationDelegate {
+/// Manages the menu bar status item and its popup menu.
+/// Singleton lifecycle managed by PodaApp.
+final class MenuBarController: ObservableObject {
+    static let shared = MenuBarController()
 
-    /// The system menu bar extra owned by this controller.
-    private var menuBarExtra: NSMenuExtra?
+    @Published var isPanelVisible = false
 
-    /// The menu displayed when the user clicks the menu bar icon.
-    private var popupMenu: NSMenu
+    private var statusItem: NSStatusItem?
+    private var panel: NSPanel?
 
-    /// Initializes a new menu bar controller and builds the default popup menu.
-    public override init() {
-        popupMenu = NSMenu()
-        popupMenu.title = AppConstants.appName
-
-        super.init()
-
-        configureMainMenu()
+    private init() {
+        setupStatusBar()
     }
 
-    // MARK: - Configuration
+    // MARK: - Status Bar Setup
 
-    /// Configures the top-level menu items shown in the menu bar popup.
-    private func configureMainMenu() {
-        let startItem = NSMenuItem(
-            title: LocalizationManager.shared.localize(key: "menu.start"),
-            action: #selector(startPomodoro),
-            keyEquivalent: ""
+    /// Creates the menu bar status item with the timer system image.
+    private func setupStatusBar() {
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        statusItem?.button?.image = NSImage(systemSymbolName: "timer", accessibilityDescription: String(localized: "menu.pomodoro"))
+        statusItem?.button?.action = #selector(togglePanel)
+        statusItem?.button?.target = self
+    }
+
+    // MARK: - Panel Toggle
+
+    /// Shows or hides the floating function panel.
+    @objc func togglePanel() {
+        if isPanelVisible {
+            hidePanel()
+        } else {
+            showPanel()
+        }
+    }
+
+    /// Creates and displays the floating function panel.
+    private func showPanel() {
+        if panel == nil {
+            panel = createPanel()
+        }
+        panel?.orderFront(nil)
+        isPanelVisible = true
+    }
+
+    /// Hides the floating panel without destroying it (window reuse).
+    private func hidePanel() {
+        panel?.orderOut(nil)
+        isPanelVisible = false
+    }
+
+    /// Creates a utility-style floating panel for the function tab.
+    private func createPanel() -> NSPanel {
+        let panel = NSPanel(
+            styleMask: [.titled, .closable, .utilityWindow, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false,
+            screen: nil
         )
-        startItem.toolTip = "Start the next pomodoro session."
-        popupMenu.addItem(startItem)
-
-        let stopItem = NSMenuItem(
-            title: LocalizationManager.shared.localize(key: "menu.stop"),
-            action: #selector(stopPomodoro),
-            keyEquivalent: ""
-        )
-        stopItem.toolTip = "Stop the current pomodoro session."
-        popupMenu.addItem(stopItem)
-
-        popupMenu.addItem(NSMenuItem.separator())
-
-        let settingsItem = NSMenuItem(
-            title: LocalizationManager.shared.localize(key: "menu.settings"),
-            action: #selector(openSettings),
-            keyEquivalent: ","
-        )
-        popupMenu.addItem(settingsItem)
-
-        popupMenu.addItem(NSMenuItem.separator())
-
-        let quitItem = NSMenuItem(
-            title: LocalizationManager.shared.localize(key: "menu.quit"),
-            action: #selector(quitApp),
-            keyEquivalent: "q"
-        )
-        quitItem.toolTip = "Quit Poda."
-        popupMenu.addItem(quitItem)
-    }
-
-    // MARK: - Actions
-
-    /// Starts the pomodoro timer when invoked from the menu.
-    @objc private func startPomodoro() {
-        // Stub: will connect to PomodoroEngine in a later task.
-    }
-
-    /// Stops the current pomodoro session when invoked from the menu.
-    @objc private func stopPomodoro() {
-        // Stub: will connect to PomodoroEngine in a later task.
-    }
-
-    /// Opens the settings interface when invoked from the menu.
-    @objc private func openSettings() {
-        // Stub: will present a settings window in a later task.
-    }
-
-    /// Quits the application when invoked from the menu.
-    @objc private func quitApp() {
-        NSApplication.shared.terminate(nil)
+        panel.title = String(localized: "menu.pomodoro")
+        panel.isFloatingPanel = true
+        panel.level = .popUpMenu
+        panel.collectionBehavior = [.canJoinAllSpaces]
+        panel.contentView = NSHostingView(rootView: PomodoroView())
+        panel.setContentSize(NSSize(width: 320, height: 200))
+        return panel
     }
 }
