@@ -1,51 +1,66 @@
-import Foundation
 import XCTest
 @testable import Poda
 
-/// Tests for ``PomodoroEngine`` state transitions and countdown behavior.
 final class PomodoroEngineTests: XCTestCase {
 
-    /// Verifies that a new engine starts in the inactive state.
-    func testInitialStateIsInactive() {
+    func testInitialStateIsIdle() {
         let engine = PomodoroEngine()
-        XCTAssertEqual(engine.sessionState, .inactive)
-        XCTAssertEqual(engine.completedSessions, 0)
+        XCTAssertEqual(engine.state, .idle)
     }
 
-    /// Verifies that starting a session transitions to working state.
-    func testStartSessionTransitionsToWorking() {
+    func testStartChangesStateToRunning() {
         let engine = PomodoroEngine()
-        XCTAssertNoThrow(try engine.startSession())
-        XCTAssertEqual(engine.sessionState, .working)
-        XCTAssertTrue(engine.sessionState.isActive)
+        engine.start()
+        XCTAssertEqual(engine.state, .running)
     }
 
-    /// Verifies that starting while already running throws an error.
-    func testStartWhileRunningThrowsError() {
+    func testPauseChangesStateToPaused() {
         let engine = PomodoroEngine()
-        XCTAssertNoThrow(try engine.startSession())
-        XCTAssertThrowsError(try engine.startSession()) { error in
-            XCTAssert(error is PomodoroError)
+        engine.start()
+        engine.pause()
+        XCTAssertEqual(engine.state, .paused)
+    }
+
+    func testResumeContinuesFromPaused() {
+        let engine = PomodoroEngine()
+        engine.start()
+        engine.pause()
+        engine.resume()
+        XCTAssertEqual(engine.state, .running)
+    }
+
+    func testSkipAdvancesToNextPhase() {
+        let engine = PomodoroEngine()
+        engine.start()
+        XCTAssertTrue(engine.currentPhase == .work)
+        engine.skip()
+        XCTAssertTrue(engine.currentPhase == .shortBreak || engine.currentPhase == .longBreak)
+    }
+
+    func testCycleCountIncrementsOnWorkCompletion() {
+        let engine = PomodoroEngine()
+        engine.start()
+        // Simulate work completion by advancing time
+        let duration = AppConstants.Pomodoro.cyclesBeforeLongBreak
+        for _ in 0..<duration {
+            engine.completePhase()
         }
+        XCTAssertEqual(engine.cycleCount, duration)
     }
 
-    /// Verifies that stopping an inactive session throws an error.
-    func testStopWhileInactiveThrowsError() {
+    func testLongBreakAfterFourCycles() {
         let engine = PomodoroEngine()
-        XCTAssertThrowsError(try engine.stopSession()) { error in
-            guard case .notRunning = error as! PomodoroError else {
-                XCTFail("Expected .notRunning error")
-                return
-            }
+        engine.start()
+        XCTAssertTrue(engine.currentPhase == .work)
+
+        // Complete 4 work cycles
+        for _ in 0..<4 {
+            engine.completePhase() // work -> shortBreak
+            engine.completePhase() // shortBreak -> work
         }
-    }
 
-    /// Verifies that resetting returns the engine to defaults.
-    func testResetReturnsToDefaults() {
-        let engine = PomodoroEngine()
-        XCTAssertNoThrow(try engine.startSession())
-        engine.reset()
-        XCTAssertEqual(engine.sessionState, .inactive)
-        XCTAssertEqual(engine.completedSessions, 0)
+        // 5th work completion should trigger long break
+        engine.completePhase() // work -> longBreak
+        XCTAssertEqual(engine.currentPhase, .longBreak)
     }
 }
