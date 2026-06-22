@@ -1,0 +1,583 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A4B2861FAAC76B7FD002 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B4C3862BBDA87C8FD002 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		C4D4863BBDA87C8FD003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				D4E5864CCDA87C8FD001 /* Poda.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		E4F5865DDDA87C8FD004 /* Sources */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			knownRegions = (
+				en,
+				"zh-Hans",
+			);
+			membershipExceptions = (
+				PodaApp/PodaApp.swift,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		F4A5866EEA87C8FD005 /* Resources */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				PodaApp/PodaApp.swift,
+			);
+			setMembers = (
+				D4E5864CCDA87C8FD001 /* Poda.app */,
+			);
+		};
+		G4B5867FFA87C8FD006 /* Groups */ = {
+			isa = PBXGroup;
+			children = (
+				E4F5865DDDA87C8FD004 /* Sources */,
+				H4C5868GA87C8FD007 /* Tests */,
+				C4D4863BBDA87C8FD003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		H4C5868GA87C8FD007 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				I4D5869HA87C8FD008 /* PomodoroTests */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		I4D5869HA87C8FD008 /* PomodoroTests */ = {
+			isa = PBXGroup;
+			children = (
+				J4E5860IA87C8FD009 /* PomodoroEngineTests.swift */,
+				K4F5861JA87C8FD00A /* WhiteNoiseTests.swift */,
+			);
+			path = PomodoroTests;
+			sourceTree = "<group>";
+		};
+		J4E5860IA87C8FD009 /* PomodoroEngineTests.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = PomodoroEngineTests.swift;
+			path = Tests/PomodoroTests/PomodoroEngineTests.swift;
+			sourceTree = "<group>";
+		};
+		K4F5861JA87C8FD00A /* WhiteNoiseTests.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = WhiteNoiseTests.swift;
+			path = Tests/PomodoroTests/WhiteNoiseTests.swift;
+			sourceTree = "<group>";
+		};
+		L4G5862KA87C8FD00B /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				M4H5863LA87C8FD00C /* Shared */,
+				N4I5864MA87C8FD00D /* Pomodoro */,
+				O4J5865NA87C8FD00E /* MenuBar */,
+				P4K5866OA87C8FD00F /* PodaApp */,
+				Q4L5867PA87C8FD010 /* Resources */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		M4H5863LA87C8FD00C /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				R4M5868QA87C8FD011 /* AppConstants.swift */,
+				S4N5869RA87C8FD012 /* LocalizationManager.swift */,
+				T4O5860SA87C8FD013 /* KeyboardShortcuts.swift */,
+				U4P5861TA87C8FD014 /* NotificationManager.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		N4I5864MA87C8FD00D /* Pomodoro */ = {
+			isa = PBXGroup;
+			children = (
+				V4Q5862UA87C8FD015 /* PomodoroEngine.swift */,
+				W4R5863VA87C8FD016 /* PomodoroView.swift */,
+				X4S5864WA87C8FD017 /* WhiteNoise */,
+			);
+			path = Pomodoro;
+			sourceTree = "<group>";
+		};
+		O4J5865NA87C8FD00E /* MenuBar */ = {
+			isa = PBXGroup;
+			children = (
+				Y4T5865XA87C8FD018 /* MenuBarController.swift */,
+			);
+			path = MenuBar;
+			sourceTree = "<group>";
+		};
+		P4K5866OA87C8FD00F /* PodaApp */ = {
+			isa = PBXGroup;
+			children = (
+				Z4U5866YA87C8FD019 /* PodaApp.swift */,
+			);
+			path = PodaApp;
+			sourceTree = "<group>";
+		};
+		Q4L5867PA87C8FD010 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				a4V5867ZA87C8FD01A /* Localizable.xcstrings */,
+				b4W58680A87C8FD01B /* Assets.xcassets */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		R4M5868QA87C8FD011 /* AppConstants.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = AppConstants.swift;
+			path = Sources/Shared/AppConstants.swift;
+			sourceTree = "<group>";
+		};
+		S4N5869RA87C8FD012 /* LocalizationManager.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = LocalizationManager.swift;
+			path = Sources/Shared/LocalizationManager.swift;
+			sourceTree = "<group>";
+		};
+		T4O5860SA87C8FD013 /* KeyboardShortcuts.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = KeyboardShortcuts.swift;
+			path = Sources/Shared/KeyboardShortcuts.swift;
+			sourceTree = "<group>";
+		};
+		U4P5861TA87C8FD014 /* NotificationManager.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = NotificationManager.swift;
+			path = Sources/Shared/NotificationManager.swift;
+			sourceTree = "<group>";
+		};
+		V4Q5862UA87C8FD015 /* PomodoroEngine.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = PomodoroEngine.swift;
+			path = Sources/Pomodoro/PomodoroEngine.swift;
+			sourceTree = "<group>";
+		};
+		W4R5863VA87C8FD016 /* PomodoroView.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = PomodoroView.swift;
+			path = Sources/Pomodoro/PomodoroView.swift;
+			sourceTree = "<group>";
+		};
+		X4S5864WA87C8FD017 /* WhiteNoise */ = {
+			isa = PBXGroup;
+			children = (
+				c4X58691B87C8FD01C /* NoiseGenerator.swift */,
+				d4Y586A2B87C8FD01D /* NoiseType.swift */,
+				e4Z586B3B87C8FD01E /* Envelope.swift */,
+			);
+			path = WhiteNoise;
+			sourceTree = "<group>";
+		};
+		Y4T5865XA87C8FD018 /* MenuBarController.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = MenuBarController.swift;
+			path = Sources/MenuBar/MenuBarController.swift;
+			sourceTree = "<group>";
+		};
+		Z4U5866YA87C8FD019 /* PodaApp.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = PodaApp.swift;
+			path = Sources/PodaApp/PodaApp.swift;
+			sourceTree = "<group>";
+		};
+		a4V5867ZA87C8FD01A /* Localizable.xcstrings */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.xcstrings;
+			name = Localizable.xcstrings;
+			path = Resources/Localizable.xcstrings;
+			sourceTree = "<group>";
+		};
+		b4W58680A87C8FD01B /* Assets.xcassets */ = {
+			isa = PBXGroup;
+			children = (
+				f4a586C4B87C8FD01F /* Contents.json */,
+			);
+			path = Assets.xcassets;
+			sourceTree = "<group>";
+		};
+		c4X58691B87C8FD01C /* NoiseGenerator.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = NoiseGenerator.swift;
+			path = Sources/Pomodoro/WhiteNoise/NoiseGenerator.swift;
+			sourceTree = "<group>";
+		};
+		d4Y586A2B87C8FD01D /* NoiseType.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = NoiseType.swift;
+			path = Sources/Pomodoro/WhiteNoise/NoiseType.swift;
+			sourceTree = "<group>";
+		};
+		e4Z586B3B87C8FD01E /* Envelope.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = Envelope.swift;
+			path = Sources/Pomodoro/WhiteNoise/Envelope.swift;
+			sourceTree = "<group>";
+		};
+		f4a586C4B87C8FD01F /* Contents.json */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.json;
+			name = Contents.json;
+			path = Resources/Assets.xcassets/Contents.json;
+			sourceTree = "<group>";
+		};
+		D4E5864CCDA87C8FD001 /* Poda.app */ = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			path = Poda.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		g4b586D5B87C8FD020 /* Poda */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = h4c586E6B87C8FD021 /* Build configuration list for PBXNativeTarget "Poda" */;
+			buildPhases = (
+				i4d586F7B87C8FD022 /* Sources */,
+				A4B2861FAAC76B7FD002 /* Frameworks */,
+				j4e58708B87C8FD023 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				E4F5865DDDA87C8FD004 /* Sources */,
+				F4A5866EEA87C8FD005 /* Resources */,
+			);
+			name = Poda;
+			productName = Poda;
+			productReference = D4E5864CCDA87C8FD001 /* Poda.app */;
+			productType = "com.apple.product-type.application";
+		};
+		k4f58719B87C8FD024 /* PodaTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = l4g5872AB87C8FD025 /* Build configuration list for PBXNativeTarget "PodaTests" */;
+			buildPhases = (
+				m4h5873BB87C8FD026 /* Sources */,
+				B4C3862BBDA87C8FD002 /* Frameworks */,
+				n4i5874CB87C8FD027 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				o4j5875DB87C8FD028 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+			);
+			name = PodaTests;
+			productName = PodaTests;
+			productReference = p4k5876EB87C8FD029 /* PodaTests.xctest */;
+			productType = "com.apple.product-type.bundle";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		q4l5877FB87C8FD02A /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					g4b586D5B87C8FD020 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+					k4f58719B87C8FD024 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+				};
+			};
+			buildConfigurationList = r4m5878GB87C8FD02B /* Build configuration list for PBXProject "Poda" */;
+			compatibilityVersion = "Xcode 14.0";
+			mainGroup = G4B5867FFA87C8FD006 /* Groups */;
+			productRefGroup = C4D4863BBDA87C8FD003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				g4b586D5B87C8FD020 /* Poda */,
+				k4f58719B87C8FD024 /* PodaTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXReferenceProxy section */
+		p4k5876EB87C8FD029 /* PodaTests.xctest */ = {
+			isa = PBXReferenceProxy;
+			fileType = wrapper.cocoa-extension;
+			path = PodaTests.xctest;
+			remoteRef = s4o5879HB87C8FD02C /* PBXContainerItemProxy */;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+/* End PBXReferenceProxy section */
+
+/* Begin PBXResourcesBuildPhase section */
+		j4e58708B87C8FD023 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		n4i5874CB87C8FD027 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		i4d586F7B87C8FD022 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		m4h5873BB87C8FD026 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		o4j5875DB87C8FD028 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = g4b586D5B87C8FD020 /* Poda */;
+			targetProxy = t4p587AIB87C8FD02D /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		u4q587BJB87C8FD02E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = arm64;
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				MTL_ENABLE_DEBUGGING = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				VALID_ARCHS = arm64;
+			};
+			name = Debug;
+		};
+		v4r587CKB87C8FD02F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = arm64;
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				GCC_OPTIMIZATION_LEVEL = s;
+				MTL_ENABLE_DEBUGGING = NO;
+				MTL_FAST_MATH = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+				VALID_ARCHS = arm64;
+			};
+			name = Release;
+		};
+		w4s587DLB87C8FD030 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Poda;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.zyw-wayne.poda";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = macosx\ arm64;
+				SUPPORTS_MAC_DES = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "(1)";
+			};
+			name = Debug;
+		};
+		x4t587EMB87C8FD031 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Poda;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.zyw-wayne.poda";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = macosx\ arm64;
+				SUPPORTS_MAC_DES = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "(1)";
+			};
+			name = Release;
+		};
+		y4u587FNB87C8FD032 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Poda;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.zyw-wayne.poda.tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = macosx\ arm64;
+				SUPPORTS_MAC_DES = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "(1)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Poda.app/Poda";
+			};
+			name = Debug;
+		};
+		z4v587GOP87C8FD033 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Poda;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.zyw-wayne.poda.tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = macosx\ arm64;
+				SUPPORTS_MAC_DES = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "(1)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Poda.app/Poda";
+			};
+			name = Release;
+		};
+		h4c586E6B87C8FD021 /* Build configuration list for PBXNativeTarget "Poda" */ = {
+			isa = XCBuildConfiguration;
+			buildConfigurations = (
+				w4s587DLB87C8FD030 /* Debug */,
+				x4t587EMB87C8FD031 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		l4g5872AB87C8FD025 /* Build configuration list for PBXNativeTarget "PodaTests" */ = {
+			isa = XCBuildConfiguration;
+			buildConfigurations = (
+				y4u587FNB87C8FD032 /* Debug */,
+				z4v587GOP87C8FD033 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		r4m5878GB87C8FD02B /* Build configuration list for PBXProject "Poda" */ = {
+			isa = XCBuildConfiguration;
+			buildConfigurations = (
+				u4q587BJB87C8FD02E /* Debug */,
+				v4r587CKB87C8FD02F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+/* End XCSwiftPackageProductDependency section */
+
+		s4o5879HB87C8FD02C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = q4l5877FB87C8FD02A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = k4f58719B87C8FD024;
+			remoteInfo = PodaTests;
+		};
+		t4p587AIB87C8FD02D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = q4l5877FB87C8FD02A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = g4b586D5B87C8FD020;
+			remoteInfo = Poda;
+		};
+	};
+	rootObject = q4l5877FB87C8FD02A /* Project object */;
+}
