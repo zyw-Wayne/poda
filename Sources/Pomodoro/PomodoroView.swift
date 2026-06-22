@@ -76,21 +76,36 @@ struct PomodoroView: View {
 
     // MARK: - Noise Controls
 
-    var noiseControls: some View {
-        HStack(spacing: 12) {
-            ForEach(NoiseType.allCases) { type in
-                Button(action: {
-                    if noiseType == type {
-                        noiseGenerator.stop()
-                    } else {
-                        noiseType = type
-                        noiseGenerator.play(type: type, volume: noiseVolume)
+    @ViewBuilder
+    private var noiseControls: some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 12) {
+                ForEach(NoiseType.allCases) { type in
+                    Button(action: {
+                        if noiseType == type {
+                            noiseGenerator.stop()
+                        } else {
+                            noiseType = type
+                            noiseGenerator.play(type: type, volume: noiseVolume)
+                        }
+                    }) {
+                        Image(systemName: noiseIcon(for: type))
+                            .foregroundStyle(noiseType == type ? .blue : .secondary)
                     }
-                }) {
-                    Image(systemName: noiseIcon(for: type))
-                        .foregroundStyle(noiseType == type ? .blue : .secondary)
                 }
             }
+
+            // Volume slider
+            HStack(spacing: 8) {
+                Image(systemName: "speaker.wave.1")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Slider(value: $noiseVolume, in: 0...1)
+                Image(systemName: "speaker.wave.3")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .font(.caption)
         }
     }
 

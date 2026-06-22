@@ -81,17 +81,34 @@ final class NoiseGenerator: ObservableObject {
         let format = engine.mainMixerNode.outputFormat(forBus: 0)
         let bufferSize: AVAudioFrameCount = 4096
 
-        let provider = AVAudioProvider { buffer, frameCount in
-            guard let floatData = buffer.floatChannelData else { return }
-            let channelData = floatData.pointee
+        do {
+            let provider = AVAudioProvider { buffer, frameCount in
+                guard let floatData = buffer.floatChannelData else { return }
+                let channelData = floatData.pointee
 
-            // Generate noise samples based on current type
-            for i in 0..<Int(frameCount) {
-                channelData[i] = self.sample(for: self.currentType, at: i, format: format)
+                // Generate noise samples based on current type
+                for i in 0..<Int(frameCount) {
+                    channelData[i] = self.sample(for: self.currentType, at: i, format: format)
+                }
             }
+
+            playerNode.scheduleProceduralAudio(provider, format: format, bufferSize: bufferSize)
+        } catch {
+            // scheduleProceduralAudio failed — fall back to buffer-based scheduling
+            generateFallbackNoise(engine: engine, playerNode: playerNode, format: format)
+        }
+    }
+
+    /// Fallback noise generation using pre-generated PCM buffers.
+    private func generateFallbackNoise(engine: AVAudioEngine, playerNode: AVAudioPlayerNode, format: AVAudioFormat) {
+        let frameCount: AVAudioFrameCount = 44100 * 2 // 2 seconds of buffer
+        let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frameCount)!
+
+        for frame in 0..<frameCount {
+            buffer.floatChannelData![0][Int(frame)] = sample(for: currentType, at: Int(frame), format: format)
         }
 
-        playerNode.scheduleProceduralAudio(provider, format: format, bufferSize: bufferSize)
+        playerNode.scheduleBuffer(buffer)
     }
 
     private func sample(for type: NoiseType, at index: Int, format: AVAudioFormat) -> Float {

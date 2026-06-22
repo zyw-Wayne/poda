@@ -148,6 +148,9 @@ final class PomodoroEngine: ObservableObject {
             currentPhase = .work
         }
         remainingTime = currentPhase.duration
-        state = .idle // Signal phase completion (notification handled by caller)
+        // Notify manager of phase completion
+        NotificationManager.shared.scheduleCompletionNotification(for: currentPhase)
+        // Auto-start the new phase countdown
+        startTimer()
     }
 }

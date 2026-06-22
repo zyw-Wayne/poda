@@ -4,8 +4,6 @@ import AppKit
 /// Manages the menu bar status item and its popup menu.
 /// Singleton lifecycle managed by PodaApp.
 final class MenuBarController: ObservableObject {
-    static let shared = MenuBarController()
-
     @Published var isPanelVisible = false
 
     private var statusItem: NSStatusItem?
