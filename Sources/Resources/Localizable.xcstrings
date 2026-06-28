@@ -1,0 +1,190 @@
+{
+  "sourceLanguage" : "en",
+  "targetLanguages" : [
+    "zh-Hans"
+  ],
+  "units" : [
+    {
+      "id" : "phase.work",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Focus"
+        },
+        "localizations" : {
+          "zh-Hans" : {
+            "stringUnit" : {
+              "state" : "translated",
+              "value" : "专注"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id" : "phase.shortBreak",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Short Break"
+        },
+        "localizations" : {
+          "zh-Hans" : {
+            "stringUnit" : {
+              "state" : "translated",
+              "value" : "短休息"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id" : "phase.longBreak",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Long Break"
+        },
+        "localizations" : {
+          "zh-Hans" : {
+            "stringUnit" : {
+              "state" : "translated",
+              "value" : "长休息"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id" : "menu.pomodoro",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Pomodoro"
+        }
+      }
+    },
+    {
+      "id" : "menu.settings",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Settings"
+        }
+      }
+    },
+    {
+      "id" : "notification.workComplete",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Focus complete!"
+        },
+        "localizations" : {
+          "zh-Hans" : {
+            "stringUnit" : {
+              "state" : "translated",
+              "value" : "专注完成！"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id" : "notification.workCompleteBody",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Take a 5 minute break."
+        },
+        "localizations" : {
+          "zh-Hans" : {
+            "stringUnit" : {
+              "state" : "translated",
+              "value" : "休息 5 分钟。"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id" : "notification.breakComplete",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Break over!"
+        },
+        "localizations" : {
+          "zh-Hans" : {
+            "stringUnit" : {
+              "state" : "translated",
+              "value" : "休息结束！"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id" : "notification.breakCompleteBody",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Ready for the next pomodoro?"
+        },
+        "localizations" : {
+          "zh-Hans" : {
+            "stringUnit" : {
+              "state" : "translated",
+              "value" : "准备好下一个番茄了吗？"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id" : "notification.longBreakComplete",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Great work!"
+        },
+        "localizations" : {
+          "zh-Hans" : {
+            "stringUnit" : {
+              "state" : "translated",
+              "value" : "做得好！"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id" : "notification.longBreakCompleteBody",
+      "unit" : {
+        "string" : {
+          "contentType" : "plaintext",
+          "flow" : "block",
+          "text" : "Completed 4 pomodoros."
+        },
+        "localizations" : {
+          "zh-Hans" : {
+            "stringUnit" : {
+              "state" : "translated",
+              "value" : "已完成 4 个番茄。"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

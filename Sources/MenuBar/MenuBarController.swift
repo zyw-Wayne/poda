@@ -9,7 +9,7 @@ final class MenuBarController: ObservableObject {
     private var statusItem: NSStatusItem?
     private var panel: NSPanel?
 
-    private init() {
+    init() {
         setupStatusBar()
     }
 
@@ -52,6 +52,7 @@ final class MenuBarController: ObservableObject {
     /// Creates a utility-style floating panel for the function tab.
     private func createPanel() -> NSPanel {
         let panel = NSPanel(
+            contentRect: NSRect(x: 0, y: 0, width: 320, height: 200),
             styleMask: [.titled, .closable, .utilityWindow, .nonactivatingPanel],
             backing: .buffered,
             defer: false,
@@ -59,10 +60,9 @@ final class MenuBarController: ObservableObject {
         )
         panel.title = String(localized: "menu.pomodoro")
         panel.isFloatingPanel = true
-        panel.level = .popUpMenu
-        panel.collectionBehavior = [.canJoinAllSpaces]
+        panel.level = NSWindow.Level.popUpMenu
+        panel.collectionBehavior = [NSWindow.CollectionBehavior.canJoinAllSpaces]
         panel.contentView = NSHostingView(rootView: PomodoroView())
-        panel.setContentSize(NSSize(width: 320, height: 200))
         return panel
     }
 }

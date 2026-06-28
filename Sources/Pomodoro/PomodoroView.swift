@@ -1,125 +1,191 @@
 import SwiftUI
 
-/// Main pomodoro timer view displayed in the floating panel.
+/// Main pomodoro timer view displayed in the menu bar dropdown.
 struct PomodoroView: View {
     @StateObject private var engine = PomodoroEngine()
-    @StateObject private var noiseGenerator = NoiseGenerator()
-    @State private var noiseType: NoiseType = .white
+    private let noiseGenerator = NoiseGenerator.shared
+    @State private var selectedNoise: NoiseType? = nil
+    @State private var savedNoise: (type: NoiseType, volume: Double)? = nil
     @State private var noiseVolume: Double = 0.5
 
     var body: some View {
-        VStack(spacing: 16) {
-            // Phase indicator
-            Text(phaseLabel)
-                .font(.headline)
-                .foregroundStyle(.secondary)
+        VStack(spacing: 12) {
+            // --- Top row: phase label + timer ring ---
+            VStack(spacing: 4) {
+                Text(phaseLabel)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
 
-            // Circular progress ring
-            ZStack {
-                Circle()
-                    .stroke(lineWidth: 8)
-                    .foregroundStyle(Color.gray.opacity(0.2))
+                ZStack {
+                    Circle()
+                        .stroke(lineWidth: 6)
+                        .foregroundStyle(Color.gray.opacity(0.15))
 
-                Circle()
-                    .trim(from: 0, to: progress)
-                    .stroke(style: StrokeStyle(lineWidth: 8, lineCap: .round))
-                    .foregroundStyle(phaseColor)
-                    .rotationEffect(.degrees(-90))
+                    Circle()
+                        .trim(from: 0, to: progress)
+                        .stroke(style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                        .foregroundStyle(phaseColor)
+                        .rotationEffect(.degrees(-90))
 
-                // Time display
-                Text(timeDisplay)
-                    .font(.system(size: 36, weight: .medium, design: .monospaced))
-            }
-            .frame(width: 160, height: 160)
-
-            // Control buttons
-            HStack(spacing: 24) {
-                Button(action: { engine.reset() }) {
-                    Image(systemName: "xmark.circle")
-                        .font(.title2)
+                    Text(timeDisplay)
+                        .font(.system(size: 28, weight: .medium, design: .monospaced))
                 }
-                .disabled(engine.state == .idle)
+                .frame(width: 100, height: 100)
+            }
 
-                Button(action: startAction) {
-                    Image(systemName: startIcon)
-                        .font(.title2)
+            // --- Control buttons: horizontal row ---
+            HStack(spacing: 16) {
+                Button(action: { engine.reset() }) {
+                    Image(systemName: "arrow.counterclockwise")
+                        .font(.body)
+                }
+                .disabled(engine.state == .idle && engine.currentPhase == .work)
+
+                Button(action: toggleTimer) {
+                    Image(systemName: engine.state == .running ? "pause.fill" : "play.fill")
+                        .font(.title3)
+                        .frame(width: 36, height: 36)
+                        .background(phaseColor.opacity(0.2), in: Circle())
                 }
 
                 Button(action: { engine.skip() }) {
                     Image(systemName: "forward.fill")
-                        .font(.title2)
+                        .font(.body)
                 }
             }
 
-            // Cycle dots
-            HStack(spacing: 8) {
+            // --- Cycle dots ---
+            HStack(spacing: 6) {
                 ForEach(0..<AppConstants.Pomodoro.cyclesBeforeLongBreak, id: \.self) { i in
                     Circle()
-                        .fill(i < engine.cycleCount ? phaseColor : Color.gray.opacity(0.3))
-                        .frame(width: 8, height: 8)
+                        .fill(i < engine.cycleCount ? phaseColor : Color.gray.opacity(0.2))
+                        .frame(width: 6, height: 6)
                 }
             }
 
-            // Noise controls
-            noiseControls
+            Divider()
+
+            // --- Noise controls: horizontal row ---
+            VStack(spacing: 6) {
+                HStack(spacing: 10) {
+                    ForEach(NoiseType.allCases) { type in
+                        Button(action: { toggleNoise(type) }) {
+                            Image(systemName: noiseIcon(for: type))
+                                .font(.caption)
+                                .foregroundStyle(selectedNoise == type ? Color.blue : Color.secondary)
+                                .frame(width: 24, height: 24)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+
+                HStack(spacing: 6) {
+                    Image(systemName: "speaker.fill")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                    Slider(value: $noiseVolume, in: 0...1)
+                        .onChange(of: noiseVolume) { _, newValue in
+                            noiseGenerator.setVolume(newValue)
+                        }
+                        .frame(maxWidth: 120)
+                    Image(systemName: "speaker.wave.3.fill")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            Divider()
+
+            Button(action: { NSApplication.shared.terminate(nil) }) {
+                HStack(spacing: 6) {
+                    Image(systemName: "power")
+                        .font(.caption)
+                    Text("退出 Poda")
+                        .font(.caption)
+                }
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.plain)
         }
-        .padding(24)
+        .padding(12)
+        .frame(width: 200)
         .onAppear {
-            if engine.state == .idle && engine.cycleCount > 0 {
-                // Restore state after panel reappears
+            NotificationManager.shared.requestPermission()
+            // 同步噪音状态：如果噪音正在播放，恢复 UI 选中状态
+            if noiseGenerator.isPlaying {
+                selectedNoise = noiseGenerator.currentType
+                savedNoise = (noiseGenerator.currentType, noiseVolume)
+                // 同步音量滑块
+                let currentVol = noiseGenerator.currentVolume
+                if noiseVolume != currentVol {
+                    noiseVolume = currentVol
+                }
             }
         }
-        .onDisappear {
-            noiseGenerator.stop()
+        // Bug: 弹窗关闭时不停噪音——噪音独立于 view 生命周期
+        // Bug 4: 暂停时保存噪音状态并停止，恢复时重新播放
+        .onChange(of: engine.state) { _, newState in
+            if newState == .paused || newState == .idle {
+                if let noise = selectedNoise {
+                    savedNoise = (noise, noiseVolume)
+                    noiseGenerator.stop()
+                    selectedNoise = nil
+                }
+            } else if newState == .running {
+                if let saved = savedNoise {
+                    selectedNoise = saved.type
+                    noiseGenerator.play(type: saved.type, volume: saved.volume)
+                    savedNoise = nil
+                }
+            }
         }
     }
 
-    // MARK: - Noise Controls
+    // MARK: - Noise Toggle
 
-    @ViewBuilder
-    private var noiseControls: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 12) {
-                ForEach(NoiseType.allCases) { type in
-                    Button(action: {
-                        if noiseType == type {
-                            noiseGenerator.stop()
-                        } else {
-                            noiseType = type
-                            noiseGenerator.play(type: type, volume: noiseVolume)
-                        }
-                    }) {
-                        Image(systemName: noiseIcon(for: type))
-                            .foregroundStyle(noiseType == type ? .blue : .secondary)
-                    }
-                }
-            }
-
-            // Volume slider
-            HStack(spacing: 8) {
-                Image(systemName: "speaker.wave.1")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Slider(value: $noiseVolume, in: 0...1)
-                Image(systemName: "speaker.wave.3")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            .font(.caption)
+    private func toggleNoise(_ type: NoiseType) {
+        if selectedNoise == type {
+            noiseGenerator.stop()
+            selectedNoise = nil
+            savedNoise = nil
+        } else {
+            selectedNoise = type
+            noiseGenerator.play(type: type, volume: noiseVolume)
+            savedNoise = nil
         }
     }
 
     private func noiseIcon(for type: NoiseType) -> String {
         switch type {
         case .white: return "waveform"
-        case .pink: return "waveform.path.badge.plus"
+        case .pink:  return "waveform.path.badge.plus"
         case .brown: return "waveform.circle"
-        case .rain: return "cloud.rain"
+        case .rain:  return "cloud.rain"
         case .ocean: return "waveform.path.ecg"
         }
     }
 
+    // MARK: - Timer Toggle
+
+    private func toggleTimer() {
+        switch engine.state {
+        case .idle:    engine.start()
+        case .paused:  engine.resume()
+        case .running: engine.pause()
+        }
+    }
+
     // MARK: - Computed Properties
+
+    /// Bug 1 fix: 直接返回中文，跳过 xcstrings 资源加载
+    private var phaseLabel: String {
+        switch engine.currentPhase {
+        case .work:      return "专注"
+        case .shortBreak: return "短休息"
+        case .longBreak:  return "长休息"
+        }
+    }
 
     private var progress: Double {
         guard engine.currentPhase.duration > 0 else { return 0 }
@@ -132,43 +198,10 @@ struct PomodoroView: View {
         return String(format: "%02d:%02d", minutes, seconds)
     }
 
-    private var phaseLabel: String {
-        switch engine.currentPhase {
-        case .work:
-            return String(localized: "phase.work")
-        case .shortBreak:
-            return String(localized: "phase.shortBreak")
-        case .longBreak:
-            return String(localized: "phase.longBreak")
-        }
-    }
-
     private var phaseColor: Color {
         switch engine.currentPhase {
-        case .work:
-            return Color.orange
-        case .shortBreak, .longBreak:
-            return Color.green
-        }
-    }
-
-    private var startIcon: String {
-        switch engine.state {
-        case .idle, .paused:
-            return "play.fill"
-        case .running:
-            return "pause.fill"
-        }
-    }
-
-    private func startAction() {
-        switch engine.state {
-        case .idle:
-            engine.start()
-        case .paused:
-            engine.resume()
-        case .running:
-            engine.pause()
+        case .work:              return .orange
+        case .shortBreak, .longBreak: return .green
         }
     }
 }

@@ -3,34 +3,36 @@ import SwiftUI
 /// Keyboard shortcut definitions for Poda actions.
 struct KeyboardShortcut {
     let key: String
-    let modifiers: Set<NSEvent.ModifierType>
+    let modifierFlags: ModifierFlags
 
-    var name: String {
-        let modifierNames = modifiers.map { modifierName($0) }.joined(separator: "+")
-        return modifierNames + (modifierNames.isEmpty ? "" : " ") + key
+    struct ModifierFlags: OptionSet {
+        let rawValue: Int
+        static let command = ModifierFlags(rawValue: 1 << 0)
+        static let option = ModifierFlags(rawValue: 1 << 1)
+        static let shift = ModifierFlags(rawValue: 1 << 2)
+        static let control = ModifierFlags(rawValue: 1 << 3)
     }
 
-    private func modifierName(_ type: NSEvent.ModifierType) -> String {
-        switch type {
-        case .command: return "⌘"
-        case .option: return "⌥"
-        case .shift: return "⇧"
-        case .control: return "⌃"
-        @unknown default: return ""
-        }
+    var name: String {
+        var parts: [String] = []
+        if modifierFlags.contains(.command) { parts.append("⌘") }
+        if modifierFlags.contains(.option) { parts.append("⌥") }
+        if modifierFlags.contains(.shift) { parts.append("⇧") }
+        if modifierFlags.contains(.control) { parts.append("⌃") }
+        return parts.joined(separator: "+") + (parts.isEmpty ? "" : " ") + key
     }
 }
 
-/// Global keyboard shortcuts registered via System Preferences.
+/// Global keyboard shortcuts.
 struct GlobalShortcuts {
-    static let togglePomodoro = KeyboardShortcut(key: " ", modifiers: [.command])
-    static let togglePanel = KeyboardShortcut(key: "p", modifiers: [.command, .shift])
-    static let skipPhase = KeyboardShortcut(key: "s", modifiers: [.command])
+    static let togglePomodoro = KeyboardShortcut(key: " ", modifierFlags: [.command])
+    static let togglePanel = KeyboardShortcut(key: "p", modifierFlags: [.command, .shift])
+    static let skipPhase = KeyboardShortcut(key: "s", modifierFlags: [.command])
 }
 
 /// Local keyboard shortcuts within the app UI.
 struct LocalShortcuts {
-    static let startTimer = KeyboardShortcut(key: "return", modifiers: [])
-    static let pauseTimer = KeyboardShortcut(key: "p", modifiers: [])
-    static let quitApp = KeyboardShortcut(key: "q", modifiers: [.command])
+    static let startTimer = KeyboardShortcut(key: "return", modifierFlags: [])
+    static let pauseTimer = KeyboardShortcut(key: "p", modifierFlags: [])
+    static let quitApp = KeyboardShortcut(key: "q", modifierFlags: [.command])
 }

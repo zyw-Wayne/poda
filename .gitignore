@@ -1,4 +1,5 @@
 	.build/
+	.superpowers/
 	DerivedData/
 	*.xcuserdata
 	poda.xcodeproj/*

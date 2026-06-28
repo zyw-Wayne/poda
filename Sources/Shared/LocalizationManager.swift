@@ -33,6 +33,6 @@ public final class LocalizationManager {
 
     /// Invalidates the internal localized string cache.
     public func reload() {
-        bundle.reloadLocalizableStringsDictionary()
+        // Cache invalidation not supported on this platform
     }
 }

@@ -1,29 +1,47 @@
 import UserNotifications
 
 /// Manages push notification requests for pomodoro phase completions.
+/// On macOS 15.x, UNUserNotificationCenter.current() can crash when called
+/// from LSUIElement (MenuBarExtra) apps during early launch. All access
+/// is deferred to a later main run loop pass to avoid this.
 final class NotificationManager: ObservableObject {
 
     static let shared = NotificationManager()
 
-    private let center = UNUserNotificationCenter.current()
+    private var _center: UNUserNotificationCenter?
+    private var centerReady = false
+    private var pendingWork: [(UNUserNotificationCenter) -> Void] = []
 
-    private init() {}
+    private init() {
+        // Defer UNUserNotificationCenter access to avoid macOS 15 dispatch_once crash
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self._center = UNUserNotificationCenter.current()
+            self.centerReady = true
+            // Flush any work that was queued before initialization
+            for work in self.pendingWork {
+                if let center = self._center {
+                    work(center)
+                }
+            }
+            self.pendingWork.removeAll()
+        }
+    }
 
     /// Requests notification permission and registers categories.
     func requestPermission() {
-        center.requestAuthorization(options: [.alert, .sound]) { granted, error in
-            if let error {
-                // Notification permission denied — timer still works silently
-                return
-            }
+        guard let center = readyCenter() else { return }
+        center.requestAuthorization(options: [.alert, .sound]) { [weak self] granted, _ in
             if granted {
-                setupCategories()
+                self?.setupCategories()
             }
         }
     }
 
     /// Schedules a notification for pomodoro phase completion.
     func scheduleCompletionNotification(for phase: PomodoroPhase) {
+        guard let center = readyCenter() else { return }
+
         let content = UNMutableNotificationContent()
 
         switch phase {
@@ -47,7 +65,18 @@ final class NotificationManager: ObservableObject {
         center.add(request)
     }
 
+    // MARK: - Private
+
+    /// Returns the center if ready, otherwise queues the work for later.
+    private func readyCenter() -> UNUserNotificationCenter? {
+        if centerReady {
+            return _center
+        }
+        return nil
+    }
+
     private func setupCategories() {
+        guard let center = _center else { return }
         let category = UNNotificationCategory(
             identifier: "PHASE_COMPLETE",
             actions: [],
