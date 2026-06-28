@@ -2,15 +2,17 @@ import SwiftUI
 
 /// Main pomodoro timer view displayed in the menu bar dropdown.
 struct PomodoroView: View {
-    @StateObject private var engine = PomodoroEngine()
+    @ObservedObject private var engine = PomodoroEngine.shared
+    @StateObject private var settings = PomodoroSettings.shared
     private let noiseGenerator = NoiseGenerator.shared
     @State private var selectedNoise: NoiseType? = nil
     @State private var savedNoise: (type: NoiseType, volume: Double)? = nil
     @State private var noiseVolume: Double = 0.5
+    @State private var showSettings = false
 
     var body: some View {
         VStack(spacing: 12) {
-            // --- Top row: phase label + timer ring ---
+            // --- Phase label + timer ring ---
             VStack(spacing: 4) {
                 Text(phaseLabel)
                     .font(.caption)
@@ -20,24 +22,21 @@ struct PomodoroView: View {
                     Circle()
                         .stroke(lineWidth: 6)
                         .foregroundStyle(Color.gray.opacity(0.15))
-
                     Circle()
                         .trim(from: 0, to: progress)
                         .stroke(style: StrokeStyle(lineWidth: 6, lineCap: .round))
                         .foregroundStyle(phaseColor)
                         .rotationEffect(.degrees(-90))
-
                     Text(timeDisplay)
                         .font(.system(size: 28, weight: .medium, design: .monospaced))
                 }
                 .frame(width: 100, height: 100)
             }
 
-            // --- Control buttons: horizontal row ---
+            // --- Control buttons ---
             HStack(spacing: 16) {
                 Button(action: { engine.reset() }) {
-                    Image(systemName: "arrow.counterclockwise")
-                        .font(.body)
+                    Image(systemName: "arrow.counterclockwise").font(.body)
                 }
                 .disabled(engine.state == .idle && engine.currentPhase == .work)
 
@@ -49,23 +48,28 @@ struct PomodoroView: View {
                 }
 
                 Button(action: { engine.skip() }) {
-                    Image(systemName: "forward.fill")
-                        .font(.body)
+                    Image(systemName: "forward.fill").font(.body)
                 }
             }
 
             // --- Cycle dots ---
             HStack(spacing: 6) {
-                ForEach(0..<AppConstants.Pomodoro.cyclesBeforeLongBreak, id: \.self) { i in
+                ForEach(0..<PomodoroSettings.shared.cyclesBeforeLongBreak, id: \.self) { i in
                     Circle()
                         .fill(i < engine.cycleCount ? phaseColor : Color.gray.opacity(0.2))
                         .frame(width: 6, height: 6)
                 }
             }
 
+            // --- Settings (collapsible, animated) ---
+            if showSettings {
+                settingsSection
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+
             Divider()
 
-            // --- Noise controls: horizontal row ---
+            // --- Noise controls ---
             VStack(spacing: 6) {
                 HStack(spacing: 10) {
                     ForEach(NoiseType.allCases) { type in
@@ -78,53 +82,56 @@ struct PomodoroView: View {
                         .buttonStyle(.plain)
                     }
                 }
-
                 HStack(spacing: 6) {
-                    Image(systemName: "speaker.fill")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+                    Image(systemName: "speaker.fill").font(.caption2).foregroundStyle(.secondary)
                     Slider(value: $noiseVolume, in: 0...1)
-                        .onChange(of: noiseVolume) { _, newValue in
-                            noiseGenerator.setVolume(newValue)
-                        }
+                        .onChange(of: noiseVolume) { _, newValue in noiseGenerator.setVolume(newValue) }
                         .frame(maxWidth: 120)
-                    Image(systemName: "speaker.wave.3.fill")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+                    Image(systemName: "speaker.wave.3.fill").font(.caption2).foregroundStyle(.secondary)
                 }
             }
 
             Divider()
 
-            Button(action: { NSApplication.shared.terminate(nil) }) {
-                HStack(spacing: 6) {
-                    Image(systemName: "power")
-                        .font(.caption)
-                    Text("退出 Poda")
-                        .font(.caption)
+            // --- Bottom bar: settings toggle + quit ---
+            HStack(spacing: 12) {
+                Button(action: { withAnimation(.easeInOut(duration: 0.2)) { showSettings.toggle() } }) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "gearshape")
+                            .font(.caption)
+                        Text("时长")
+                            .font(.caption)
+                    }
+                    .foregroundStyle(showSettings ? Color.blue : Color.secondary)
                 }
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity)
+                .buttonStyle(.plain)
+
+                Spacer()
+
+                Button(action: { NSApplication.shared.terminate(nil) }) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "power")
+                            .font(.caption)
+                        Text("退出")
+                            .font(.caption)
+                    }
+                    .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
         }
         .padding(12)
-        .frame(width: 200)
+        .frame(width: 220)
+        .animation(.easeInOut(duration: 0.2), value: showSettings)
         .onAppear {
             NotificationManager.shared.requestPermission()
-            // 同步噪音状态：如果噪音正在播放，恢复 UI 选中状态
             if noiseGenerator.isPlaying {
                 selectedNoise = noiseGenerator.currentType
                 savedNoise = (noiseGenerator.currentType, noiseVolume)
-                // 同步音量滑块
                 let currentVol = noiseGenerator.currentVolume
-                if noiseVolume != currentVol {
-                    noiseVolume = currentVol
-                }
+                if noiseVolume != currentVol { noiseVolume = currentVol }
             }
         }
-        // Bug: 弹窗关闭时不停噪音——噪音独立于 view 生命周期
-        // Bug 4: 暂停时保存噪音状态并停止，恢复时重新播放
         .onChange(of: engine.state) { _, newState in
             if newState == .paused || newState == .idle {
                 if let noise = selectedNoise {
@@ -176,9 +183,35 @@ struct PomodoroView: View {
         }
     }
 
+    // MARK: - Settings
+
+    @ViewBuilder
+    private var settingsSection: some View {
+        VStack(spacing: 6) {
+            settingRow(label: "专注", value: $settings.workMinutes, suffix: "分钟", range: 1...120)
+            settingRow(label: "短休息", value: $settings.shortBreakMinutes, suffix: "分钟", range: 1...60)
+            settingRow(label: "长休息", value: $settings.longBreakMinutes, suffix: "分钟", range: 1...120)
+            settingRow(label: "长休息周期", value: $settings.cyclesBeforeLongBreak, suffix: "轮", range: 1...20)
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func settingRow(label: String, value: Binding<Int>, suffix: String, range: ClosedRange<Int>) -> some View {
+        HStack {
+            Text(label).font(.caption).foregroundStyle(.secondary)
+            Spacer()
+            Stepper("\(value.wrappedValue) \(suffix)", value: value, in: range)
+                .font(.caption)
+                .onChange(of: value.wrappedValue) { _, _ in resetIfIdle() }
+        }
+    }
+
+    private func resetIfIdle() {
+        if engine.state == .idle { engine.reset() }
+    }
+
     // MARK: - Computed Properties
 
-    /// Bug 1 fix: 直接返回中文，跳过 xcstrings 资源加载
     private var phaseLabel: String {
         switch engine.currentPhase {
         case .work:      return "专注"

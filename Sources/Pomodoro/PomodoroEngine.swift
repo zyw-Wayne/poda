@@ -7,10 +7,11 @@ enum PomodoroPhase: String {
     case longBreak
 
     var duration: TimeInterval {
+        let s = PomodoroSettings.shared
         switch self {
-        case .work:      return AppConstants.Pomodoro.workDuration
-        case .shortBreak: return AppConstants.Pomodoro.shortBreakDuration
-        case .longBreak:  return AppConstants.Pomodoro.longBreakDuration
+        case .work:      return s.workDuration
+        case .shortBreak: return s.shortBreakDuration
+        case .longBreak:  return s.longBreakDuration
         }
     }
 }
@@ -23,10 +24,12 @@ enum PomodoroState: Equatable {
 
 /// Core pomodoro timer engine. Drives phase transitions and notifies observers.
 final class PomodoroEngine: ObservableObject {
+    /// Shared instance for cross-view observation (menu bar label, etc.).
+    static let shared = PomodoroEngine()
 
     @Published private(set) var state: PomodoroState = .idle
     @Published var currentPhase: PomodoroPhase = .work
-    @Published var remainingTime: TimeInterval = AppConstants.Pomodoro.workDuration
+    @Published var remainingTime: TimeInterval = PomodoroSettings.shared.workDuration
     @Published var cycleCount: Int = 0
 
     private var timer: Timer?
@@ -75,7 +78,7 @@ final class PomodoroEngine: ObservableObject {
         timer = nil
         state = .idle
         currentPhase = .work
-        remainingTime = AppConstants.Pomodoro.workDuration
+        remainingTime = PomodoroSettings.shared.workDuration
         cycleCount = 0
         isActive = false
     }
@@ -106,7 +109,7 @@ final class PomodoroEngine: ObservableObject {
         switch currentPhase {
         case .work:
             cycleCount += 1
-            currentPhase = (cycleCount % AppConstants.Pomodoro.cyclesBeforeLongBreak == 0)
+            currentPhase = (cycleCount % PomodoroSettings.shared.cyclesBeforeLongBreak == 0)
                 ? .longBreak
                 : .shortBreak
         case .shortBreak, .longBreak:
@@ -115,6 +118,7 @@ final class PomodoroEngine: ObservableObject {
         remainingTime = currentPhase.duration
         state = .idle
         isActive = false
+        NotificationManager.shared.playCompletionSound()
         NotificationManager.shared.scheduleCompletionNotification(for: currentPhase)
     }
 }
