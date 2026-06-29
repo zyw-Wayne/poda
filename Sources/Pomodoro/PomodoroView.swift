@@ -12,26 +12,25 @@ struct PomodoroView: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            // --- Phase label + timer ring ---
-            VStack(spacing: 4) {
-                Text(phaseLabel)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-
-                ZStack {
-                    Circle()
-                        .stroke(lineWidth: 6)
-                        .foregroundStyle(Color.gray.opacity(0.15))
-                    Circle()
-                        .trim(from: 0, to: progress)
-                        .stroke(style: StrokeStyle(lineWidth: 6, lineCap: .round))
+            // --- Timer ring (phase label inside) ---
+            ZStack {
+                Circle()
+                    .stroke(lineWidth: 6)
+                    .foregroundStyle(Color.gray.opacity(0.15))
+                Circle()
+                    .trim(from: 0, to: progress)
+                    .stroke(style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                    .foregroundStyle(phaseColor)
+                    .rotationEffect(.degrees(-90))
+                VStack(spacing: 1) {
+                    Text(phaseLabel)
+                        .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(phaseColor)
-                        .rotationEffect(.degrees(-90))
                     Text(timeDisplay)
-                        .font(.system(size: 28, weight: .medium, design: .monospaced))
+                        .font(.system(size: 24, weight: .medium, design: .monospaced))
                 }
-                .frame(width: 100, height: 100)
             }
+            .frame(width: 100, height: 100)
 
             // --- Control buttons ---
             HStack(spacing: 16) {
@@ -188,9 +187,9 @@ struct PomodoroView: View {
     @ViewBuilder
     private var settingsSection: some View {
         VStack(spacing: 6) {
-            settingRow(label: "专注", value: $settings.workMinutes, suffix: "分钟", range: 1...120)
+            settingRow(label: "专注", value: $settings.workMinutes, suffix: "分钟", range: 1...99)
             settingRow(label: "短休息", value: $settings.shortBreakMinutes, suffix: "分钟", range: 1...60)
-            settingRow(label: "长休息", value: $settings.longBreakMinutes, suffix: "分钟", range: 1...120)
+            settingRow(label: "长休息", value: $settings.longBreakMinutes, suffix: "分钟", range: 1...99)
             settingRow(label: "长休息周期", value: $settings.cyclesBeforeLongBreak, suffix: "轮", range: 1...20)
         }
         .padding(.vertical, 4)

@@ -33,7 +33,6 @@ final class PomodoroEngine: ObservableObject {
     @Published var cycleCount: Int = 0
 
     private var timer: Timer?
-    private var isActive = false
 
     // MARK: - Public API
 
@@ -44,7 +43,6 @@ final class PomodoroEngine: ObservableObject {
             // Edge case: time already depleted, restart current phase
             remainingTime = currentPhase.duration
         }
-        isActive = true
         state = .running
         startTimer()
     }
@@ -80,7 +78,6 @@ final class PomodoroEngine: ObservableObject {
         currentPhase = .work
         remainingTime = PomodoroSettings.shared.workDuration
         cycleCount = 0
-        isActive = false
     }
 
     var elapsedTime: TimeInterval {
@@ -110,6 +107,9 @@ final class PomodoroEngine: ObservableObject {
         timer?.invalidate()
         timer = nil
 
+        // Save the phase that just completed for notification
+        let completedPhase = currentPhase
+
         switch currentPhase {
         case .work:
             cycleCount += 1
@@ -120,9 +120,9 @@ final class PomodoroEngine: ObservableObject {
             currentPhase = .work
         }
         remainingTime = currentPhase.duration
-        state = .idle
-        isActive = false
+        state = .running
         NotificationManager.shared.playCompletionSound()
-        NotificationManager.shared.scheduleCompletionNotification(for: currentPhase)
+        NotificationManager.shared.scheduleCompletionNotification(for: completedPhase)
+        startTimer()
     }
 }

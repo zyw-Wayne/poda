@@ -23,9 +23,6 @@ struct PodaApp: App {
         let total = Int(engine.remainingTime)
         let m = total / 60
         let s = total % 60
-        if m >= 100 {
-            return "\(m)m"
-        }
         return String(format: "%02d:%02d", m, s)
     }
 }
