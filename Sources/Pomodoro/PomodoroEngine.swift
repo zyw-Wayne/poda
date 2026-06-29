@@ -106,6 +106,10 @@ final class PomodoroEngine: ObservableObject {
     }
 
     private func advanceToNextPhase() {
+        // Stop the running timer
+        timer?.invalidate()
+        timer = nil
+
         switch currentPhase {
         case .work:
             cycleCount += 1
