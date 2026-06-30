@@ -5,49 +5,40 @@ struct PomodoroView: View {
     @ObservedObject private var engine = PomodoroEngine.shared
     @StateObject private var settings = PomodoroSettings.shared
     private let noiseGenerator = NoiseGenerator.shared
+    @ObservedObject private var musicPlayer = MusicPlayer.shared
     @State private var selectedNoise: NoiseType? = nil
     @State private var savedNoise: (type: NoiseType, volume: Double)? = nil
-    @State private var noiseVolume: Double = 0.5
+    @State private var savedMusic: String? = nil
+    @AppStorage("sharedVolume") private var volume: Double = 0.3
     @State private var showSettings = false
 
     var body: some View {
         VStack(spacing: 12) {
-            // --- Timer ring (phase label inside) ---
+            // --- Timer ring ---
             ZStack {
-                Circle()
-                    .stroke(lineWidth: 6)
-                    .foregroundStyle(Color.gray.opacity(0.15))
+                Circle().stroke(lineWidth: 6).foregroundStyle(Color.gray.opacity(0.15))
                 Circle()
                     .trim(from: 0, to: progress)
                     .stroke(style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                    .foregroundStyle(phaseColor)
-                    .rotationEffect(.degrees(-90))
+                    .foregroundStyle(phaseColor).rotationEffect(.degrees(-90))
                 VStack(spacing: 1) {
-                    Text(phaseLabel)
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(phaseColor)
-                    Text(timeDisplay)
-                        .font(.system(size: 24, weight: .medium, design: .monospaced))
+                    Text(phaseLabel).font(.system(size: 10, weight: .medium)).foregroundStyle(phaseColor)
+                    Text(timeDisplay).font(.system(size: 24, weight: .medium, design: .monospaced))
                 }
             }
             .frame(width: 100, height: 100)
 
             // --- Control buttons ---
             HStack(spacing: 16) {
-                Button(action: {
-                    engine.reset()
-                    noiseGenerator.stop()
-                    selectedNoise = nil
-                    savedNoise = nil
-                }) {
+                Button(action: { engine.reset(); noiseGenerator.stop(); musicPlayer.stop()
+                    selectedNoise = nil; savedNoise = nil; savedMusic = nil }) {
                     Image(systemName: "arrow.counterclockwise").font(.body)
                 }
                 .disabled(engine.state == .idle && engine.currentPhase == .work)
 
                 Button(action: toggleTimer) {
                     Image(systemName: engine.state == .running ? "pause.fill" : "play.fill")
-                        .font(.title3)
-                        .frame(width: 36, height: 36)
+                        .font(.title3).frame(width: 36, height: 36)
                         .background(phaseColor.opacity(0.2), in: Circle())
                 }
 
@@ -65,16 +56,16 @@ struct PomodoroView: View {
                 }
             }
 
-            // --- Settings (collapsible, animated) ---
+            // --- Settings ---
             if showSettings {
-                settingsSection
-                    .transition(.opacity.combined(with: .move(edge: .top)))
+                settingsSection.transition(.opacity.combined(with: .move(edge: .top)))
             }
 
             Divider()
 
-            // --- Noise controls ---
+            // --- Audio section ---
             VStack(spacing: 6) {
+                // Row 1: Noise type buttons
                 HStack(spacing: 10) {
                     ForEach(NoiseType.allCases) { type in
                         Button(action: { toggleNoise(type) }) {
@@ -86,25 +77,51 @@ struct PomodoroView: View {
                         .buttonStyle(.plain)
                     }
                 }
-                HStack(spacing: 6) {
+
+                // Row 2: Music + shared volume
+                HStack(spacing: 8) {
+                    // Music play/stop
+                    Button(action: toggleMusic) {
+                        Image(systemName: musicPlayer.isPlaying ? "stop.fill" : "music.note")
+                            .font(.caption)
+                            .foregroundStyle(musicPlayer.isPlaying ? Color.green : Color.secondary)
+                            .frame(width: 24, height: 24)
+                    }
+                    .buttonStyle(.plain)
+                    .help("音乐")
+
+                    // Skip when playing
+                    if musicPlayer.isPlaying {
+                        Button(action: { musicPlayer.skip() }) {
+                            Image(systemName: "forward.fill")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                                .frame(width: 16, height: 16)
+                        }
+                        .buttonStyle(.plain)
+                        .help("下一首")
+                    }
+
+                    // Volume slider
                     Image(systemName: "speaker.fill").font(.caption2).foregroundStyle(.secondary)
-                    Slider(value: $noiseVolume, in: 0...0.6)
-                        .onChange(of: noiseVolume) { _, newValue in noiseGenerator.setVolume(newValue) }
-                        .frame(maxWidth: 120)
+                    Slider(value: $volume, in: 0...0.6)
+                        .onChange(of: volume) { _, n in
+                            noiseGenerator.setVolume(n)
+                            musicPlayer.setVolume(n)
+                        }
+                        .frame(maxWidth: 100)
                     Image(systemName: "speaker.wave.3.fill").font(.caption2).foregroundStyle(.secondary)
                 }
             }
 
             Divider()
 
-            // --- Bottom bar: settings toggle + quit ---
+            // --- Bottom bar: settings + quit ---
             HStack(spacing: 12) {
                 Button(action: { withAnimation(.easeInOut(duration: 0.2)) { showSettings.toggle() } }) {
                     HStack(spacing: 4) {
-                        Image(systemName: "gearshape")
-                            .font(.caption)
-                        Text("时长")
-                            .font(.caption)
+                        Image(systemName: "gearshape").font(.caption)
+                        Text("设置").font(.caption)
                     }
                     .foregroundStyle(showSettings ? Color.blue : Color.secondary)
                 }
@@ -114,59 +131,99 @@ struct PomodoroView: View {
 
                 Button(action: { NSApplication.shared.terminate(nil) }) {
                     HStack(spacing: 4) {
-                        Image(systemName: "power")
-                            .font(.caption)
-                        Text("退出")
-                            .font(.caption)
+                        Image(systemName: "power").font(.caption)
+                        Text("退出").font(.caption)
                     }
                     .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
             }
+
+            // Now playing indicator
+            if musicPlayer.isPlaying, let song = musicPlayer.currentSong {
+                Text(song).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+            }
         }
         .padding(12)
-        .frame(width: 220)
+        .frame(width: 240)
         .animation(.easeInOut(duration: 0.2), value: showSettings)
         .onAppear {
             NotificationManager.shared.requestPermission()
             if noiseGenerator.isPlaying {
                 selectedNoise = noiseGenerator.currentType
-                savedNoise = (noiseGenerator.currentType, noiseVolume)
-                let currentVol = noiseGenerator.currentVolume
-                if noiseVolume != currentVol { noiseVolume = currentVol }
+                savedNoise = (noiseGenerator.currentType, volume)
+                let v = noiseGenerator.currentVolume
+                if volume != v { volume = v }
             }
         }
+        // Auto-pause/resume noise and music with timer state
         .onChange(of: engine.state) { _, newState in
             if newState == .paused || newState == .idle {
+                // Save and stop noise
                 if let noise = selectedNoise {
-                    savedNoise = (noise, noiseVolume)
-                    noiseGenerator.stop()
-                    selectedNoise = nil
+                    savedNoise = (noise, volume)
+                    noiseGenerator.stop(); selectedNoise = nil
+                }
+                // Save and stop music
+                if musicPlayer.isPlaying {
+                    savedMusic = musicPlayer.currentSong
+                    musicPlayer.stop()
                 }
             } else if newState == .running {
+                // Restore noise
                 if let saved = savedNoise {
                     selectedNoise = saved.type
                     noiseGenerator.play(type: saved.type, volume: saved.volume)
                     savedNoise = nil
+                }
+                // Restore music
+                if savedMusic != nil {
+                    musicPlayer.play()
+                    savedMusic = nil
                 }
             }
         }
-        // 专注时开白噪音，休息时自动暂停，下个专注自动恢复
+        // Auto-pause/resume with phase changes (breaks)
         .onChange(of: engine.currentPhase) { _, newPhase in
             if newPhase == .work {
-                // 切回专注：恢复之前休息时暂停的噪音
                 if let saved = savedNoise {
                     selectedNoise = saved.type
                     noiseGenerator.play(type: saved.type, volume: saved.volume)
                     savedNoise = nil
                 }
-            } else {
-                // 切到休息：暂停噪音，保存状态
-                if let noise = selectedNoise {
-                    savedNoise = (noise, noiseVolume)
-                    noiseGenerator.stop()
-                    selectedNoise = nil
+                if savedMusic != nil {
+                    musicPlayer.play(); savedMusic = nil
                 }
+            } else {
+                if let noise = selectedNoise {
+                    savedNoise = (noise, volume)
+                    noiseGenerator.stop(); selectedNoise = nil
+                }
+                if musicPlayer.isPlaying {
+                    savedMusic = musicPlayer.currentSong
+                    musicPlayer.stop()
+                }
+            }
+        }
+    }
+
+    // MARK: - Music Toggle
+
+    private func toggleMusic() {
+        if musicPlayer.isPlaying {
+            musicPlayer.stop()
+            savedMusic = nil
+        } else {
+            if musicPlayer.songCount == 0 {
+                musicPlayer.pickFolder()
+            }
+            if musicPlayer.songCount > 0 {
+                // Stop noise first (mutual exclusion)
+                if selectedNoise != nil {
+                    savedNoise = nil
+                    noiseGenerator.stop(); selectedNoise = nil
+                }
+                musicPlayer.play()
             }
         }
     }
@@ -175,12 +232,14 @@ struct PomodoroView: View {
 
     private func toggleNoise(_ type: NoiseType) {
         if selectedNoise == type {
-            noiseGenerator.stop()
-            selectedNoise = nil
-            savedNoise = nil
+            noiseGenerator.stop(); selectedNoise = nil; savedNoise = nil
         } else {
+            // Stop music first (mutual exclusion)
+            if musicPlayer.isPlaying {
+                musicPlayer.stop(); savedMusic = nil
+            }
             selectedNoise = type
-            noiseGenerator.play(type: type, volume: noiseVolume)
+            noiseGenerator.play(type: type, volume: volume)
             savedNoise = nil
         }
     }
@@ -214,6 +273,22 @@ struct PomodoroView: View {
             settingRow(label: "短休息", value: $settings.shortBreakMinutes, suffix: "分钟", range: 1...60)
             settingRow(label: "长休息", value: $settings.longBreakMinutes, suffix: "分钟", range: 1...99)
             settingRow(label: "长休息周期", value: $settings.cyclesBeforeLongBreak, suffix: "轮", range: 1...20)
+            Divider()
+            // Music folder
+            HStack {
+                Text("音乐文件夹").font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Button(action: { musicPlayer.pickFolder() }) {
+                    Text(musicPlayer.musicFolder.isEmpty ? "选择..." : "更改")
+                        .font(.caption)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.blue)
+            }
+            if !musicPlayer.musicFolder.isEmpty {
+                Text(musicPlayer.musicFolder)
+                    .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+            }
         }
         .padding(.vertical, 4)
     }
@@ -224,12 +299,10 @@ struct PomodoroView: View {
             Spacer()
             Stepper("\(value.wrappedValue) \(suffix)", value: value, in: range)
                 .font(.caption)
-                .onChange(of: value.wrappedValue) { _, _ in resetIfIdle() }
+                .onChange(of: value.wrappedValue) { _, _ in
+                    if engine.state == .idle { engine.reset() }
+                }
         }
-    }
-
-    private func resetIfIdle() {
-        if engine.state == .idle { engine.reset() }
     }
 
     // MARK: - Computed Properties
@@ -248,9 +321,9 @@ struct PomodoroView: View {
     }
 
     private var timeDisplay: String {
-        let minutes = Int(engine.remainingTime) / 60
-        let seconds = Int(engine.remainingTime) % 60
-        return String(format: "%02d:%02d", minutes, seconds)
+        let m = Int(engine.remainingTime) / 60
+        let s = Int(engine.remainingTime) % 60
+        return String(format: "%02d:%02d", m, s)
     }
 
     private var phaseColor: Color {
