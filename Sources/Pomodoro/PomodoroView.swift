@@ -34,7 +34,12 @@ struct PomodoroView: View {
 
             // --- Control buttons ---
             HStack(spacing: 16) {
-                Button(action: { engine.reset() }) {
+                Button(action: {
+                    engine.reset()
+                    noiseGenerator.stop()
+                    selectedNoise = nil
+                    savedNoise = nil
+                }) {
                     Image(systemName: "arrow.counterclockwise").font(.body)
                 }
                 .disabled(engine.state == .idle && engine.currentPhase == .work)
@@ -83,7 +88,7 @@ struct PomodoroView: View {
                 }
                 HStack(spacing: 6) {
                     Image(systemName: "speaker.fill").font(.caption2).foregroundStyle(.secondary)
-                    Slider(value: $noiseVolume, in: 0...1)
+                    Slider(value: $noiseVolume, in: 0...0.6)
                         .onChange(of: noiseVolume) { _, newValue in noiseGenerator.setVolume(newValue) }
                         .frame(maxWidth: 120)
                     Image(systemName: "speaker.wave.3.fill").font(.caption2).foregroundStyle(.secondary)
@@ -143,6 +148,24 @@ struct PomodoroView: View {
                     selectedNoise = saved.type
                     noiseGenerator.play(type: saved.type, volume: saved.volume)
                     savedNoise = nil
+                }
+            }
+        }
+        // 专注时开白噪音，休息时自动暂停，下个专注自动恢复
+        .onChange(of: engine.currentPhase) { _, newPhase in
+            if newPhase == .work {
+                // 切回专注：恢复之前休息时暂停的噪音
+                if let saved = savedNoise {
+                    selectedNoise = saved.type
+                    noiseGenerator.play(type: saved.type, volume: saved.volume)
+                    savedNoise = nil
+                }
+            } else {
+                // 切到休息：暂停噪音，保存状态
+                if let noise = selectedNoise {
+                    savedNoise = (noise, noiseVolume)
+                    noiseGenerator.stop()
+                    selectedNoise = nil
                 }
             }
         }

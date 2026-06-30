@@ -121,7 +121,7 @@ final class PomodoroEngine: ObservableObject {
         }
         remainingTime = currentPhase.duration
         state = .running
-        NotificationManager.shared.playCompletionSound()
+        NotificationManager.shared.playCompletionSound(for: completedPhase)
         NotificationManager.shared.scheduleCompletionNotification(for: completedPhase)
         startTimer()
     }

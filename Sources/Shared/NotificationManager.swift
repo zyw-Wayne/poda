@@ -35,21 +35,34 @@ final class NotificationManager: ObservableObject {
         }
     }
 
-    /// Plays a prominent completion alert: 3 rapid beeps.
-    func playCompletionSound() {
-        playBeep(times: 3, interval: 0.25)
+    /// Plays a completion alert. Different sounds for work vs break.
+    func playCompletionSound(for phase: PomodoroPhase) {
+        switch phase {
+        case .work:
+            // Work complete: 3 confident Hero beeps
+            playBeep(times: 3, interval: 0.25, preferred: "Hero")
+        case .shortBreak:
+            // Break complete: 2 gentle Tink beeps
+            playBeep(times: 2, interval: 0.3, preferred: "Tink")
+        case .longBreak:
+            // Long break: 4 ascending beeps
+            playBeep(times: 4, interval: 0.2, preferred: "Hero")
+        }
     }
 
-    private func playBeep(times: Int, interval: TimeInterval) {
+    private func playBeep(times: Int, interval: TimeInterval, preferred: String = "Hero") {
         guard times > 0 else { return }
 
-        let paths = [
+        // Try preferred sound first, then fallbacks
+        let preferredPath = "/System/Library/Sounds/\(preferred).aiff"
+        var paths = [preferredPath]
+        paths.append(contentsOf: [
             "/System/Library/Sounds/Hero.aiff",
             "/System/Library/Sounds/Tink.aiff",
             "/System/Library/Sounds/Ping.aiff",
             "/System/Library/Sounds/Glass.aiff",
             "/System/Library/Sounds/Pop.aiff",
-        ]
+        ])
 
         for path in paths {
             if FileManager.default.fileExists(atPath: path),
@@ -67,24 +80,31 @@ final class NotificationManager: ObservableObject {
     }
 
     /// Schedules a system notification for a phase that just completed.
-    /// - Parameter completedPhase: The phase that finished (not the next one).
     func scheduleCompletionNotification(for completedPhase: PomodoroPhase) {
         guard let center = _center, centerReady else { return }
 
         let content = UNMutableNotificationContent()
         let s = PomodoroSettings.shared
+        let now = Date()
+        let fmt = DateFormatter()
+        fmt.dateFormat = "HH:mm"
+        let nowStr = fmt.string(from: now)
 
         switch completedPhase {
         case .work:
-            content.title = "专注完成"
-            content.body = "休息 \(s.shortBreakMinutes) 分钟"
+            let endStr = fmt.string(from: now.addingTimeInterval(s.shortBreakDuration))
+            content.title = "🍅 专注完成"
+            content.subtitle = "休息 \(s.shortBreakMinutes) 分钟 · 直到 \(endStr)"
         case .shortBreak:
-            content.title = "休息结束"
-            content.body = "开始专注 \(s.workMinutes) 分钟"
+            let endStr = fmt.string(from: now.addingTimeInterval(s.workDuration))
+            content.title = "☕ 休息结束"
+            content.subtitle = "专注 \(s.workMinutes) 分钟 · 直到 \(endStr)"
         case .longBreak:
-            content.title = "长休息结束"
-            content.body = "开始专注 \(s.workMinutes) 分钟"
+            let endStr = fmt.string(from: now.addingTimeInterval(s.workDuration))
+            content.title = "🌊 长休息结束"
+            content.subtitle = "专注 \(s.workMinutes) 分钟 · 直到 \(endStr)"
         }
+        content.body = "当前时间 \(nowStr)"
 
         content.sound = .default
         content.categoryIdentifier = "PHASE_COMPLETE"
