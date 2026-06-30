@@ -1,12 +1,12 @@
 import Foundation
 
-/// Types of white noise that can be generated programmatically.
+/// Types of ambient sounds.
 enum NoiseType: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 
-    case white
-    case pink
-    case brown
-    case rain
+    case forest
+    case campfire
+    case stream
+    case thunderstorm
     case ocean
 }

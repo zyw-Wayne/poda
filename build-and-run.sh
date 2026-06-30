@@ -21,6 +21,10 @@ cp "$BINARY" "$APP_BUNDLE/Contents/MacOS/Poda"
 if [ -d "Sources/Resources" ]; then
     cp "Sources/Resources/Localizable.xcstrings" "$APP_BUNDLE/Contents/Resources/" 2>/dev/null || true
     cp -r "Sources/Resources/Assets.xcassets" "$APP_BUNDLE/Contents/Resources/" 2>/dev/null || true
+    # Copy sound files
+    if [ -d "Sources/Resources/Sounds" ]; then
+        cp Sources/Resources/Sounds/*.aac "$APP_BUNDLE/Contents/Resources/" 2>/dev/null || true
+    fi
 fi
 # Copy Info.plist
 if [ -f "Info.plist" ]; then

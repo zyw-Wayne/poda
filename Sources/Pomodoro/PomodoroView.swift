@@ -187,11 +187,11 @@ struct PomodoroView: View {
 
     private func noiseIcon(for type: NoiseType) -> String {
         switch type {
-        case .white: return "waveform"
-        case .pink:  return "waveform.path.badge.plus"
-        case .brown: return "waveform.circle"
-        case .rain:  return "cloud.rain"
-        case .ocean: return "waveform.path.ecg"
+        case .forest:       return "tree.fill"
+        case .campfire:     return "flame.fill"
+        case .stream:       return "drop.fill"
+        case .thunderstorm: return "cloud.bolt.rain.fill"
+        case .ocean:        return "waveform.path.ecg"
         }
     }
 
