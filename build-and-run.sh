@@ -20,7 +20,10 @@ cp "$BINARY" "$APP_BUNDLE/Contents/MacOS/Poda"
 # Copy resources
 if [ -d "Sources/Resources" ]; then
     cp "Sources/Resources/Localizable.xcstrings" "$APP_BUNDLE/Contents/Resources/" 2>/dev/null || true
-    cp -r "Sources/Resources/Assets.xcassets" "$APP_BUNDLE/Contents/Resources/" 2>/dev/null || true
+    # Copy compiled .icns for App Icon (macOS native format)
+    if [ -f "Sources/Resources/icon.icns" ]; then
+        cp "Sources/Resources/icon.icns" "$APP_BUNDLE/Contents/Resources/"
+    fi
     # Copy sound files
     if [ -d "Sources/Resources/Sounds" ]; then
         cp Sources/Resources/Sounds/*.aac "$APP_BUNDLE/Contents/Resources/" 2>/dev/null || true

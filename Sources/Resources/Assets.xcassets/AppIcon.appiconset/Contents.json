@@ -1,8 +1,10 @@
 {
   "images" : [
     {
-      "filename" : "placeholder.png",
-      "idiom" : "universal"
+      "filename" : "icon.png",
+      "idiom" : "mac",
+      "scale" : "1x",
+      "size" : "1024x1024"
     }
   ],
   "info" : {
