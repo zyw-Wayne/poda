@@ -10,7 +10,10 @@ final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
     @Published private(set) var songCount: Int = 0
     /// Shared volume, synced with noise slider via UserDefaults.
     var sharedVolume: Double {
-        get { UserDefaults.standard.double(forKey: "sharedVolume") }
+        get {
+            let v = UserDefaults.standard.double(forKey: "sharedVolume")
+            return v == 0 ? 0.3 : v
+        }
         set { UserDefaults.standard.set(newValue, forKey: "sharedVolume") }
     }
     @Published var musicFolder: String = "" {
@@ -33,15 +36,22 @@ final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
     func scanFolder() {
         guard !musicFolder.isEmpty else { songs = []; songCount = 0; return }
         guard FileManager.default.fileExists(atPath: musicFolder) else { return }
-        let url = URL(fileURLWithPath: musicFolder)
-        let enumerator = FileManager.default.enumerator(at: url, includingPropertiesForKeys: nil)
-        var found: [URL] = []
-        while let file = enumerator?.nextObject() as? URL {
-            if supported.contains(file.pathExtension.lowercased()) { found.append(file) }
+        // Scan on background thread to avoid UI freeze on large folders
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            guard let self else { return }
+            let url = URL(fileURLWithPath: self.musicFolder)
+            let enumerator = FileManager.default.enumerator(at: url, includingPropertiesForKeys: nil)
+            var found: [URL] = []
+            while let file = enumerator?.nextObject() as? URL {
+                if self.supported.contains(file.pathExtension.lowercased()) { found.append(file) }
+            }
+            let shuffled = found.shuffled()
+            DispatchQueue.main.async {
+                self.songs = shuffled
+                self.songCount = shuffled.count
+                self.currentIndex = 0
+            }
         }
-        songs = found.shuffled()
-        songCount = songs.count
-        currentIndex = 0
     }
 
     func pickFolder() {
@@ -55,6 +65,10 @@ final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
             panel.directoryURL = FileManager.default.urls(for: .musicDirectory, in: .userDomainMask).first
             guard panel.runModal() == .OK, let url = panel.url else { return }
             self.musicFolder = url.path
+            // Scan is async; auto-play once ready
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+                if self?.songCount ?? 0 > 0 { self?.play() }
+            }
         }
     }
 
@@ -93,6 +107,10 @@ final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
     /// Uses AVAudioPlayer for direct file playback — no format conversion, best quality.
     private func playCurrent() {
         guard isPlaying, !songs.isEmpty else { return }
+        // Ensure previous player is cleaned up
+        audioPlayer?.stop()
+        audioPlayer = nil
+
         let url = songs[currentIndex]
         currentSong = url.lastPathComponent
 

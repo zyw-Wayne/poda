@@ -24,23 +24,21 @@ enum PomodoroState: Equatable {
 
 /// Core pomodoro timer engine. Drives phase transitions and notifies observers.
 final class PomodoroEngine: ObservableObject {
-    /// Shared instance for cross-view observation (menu bar label, etc.).
     static let shared = PomodoroEngine()
 
     @Published private(set) var state: PomodoroState = .idle
     @Published var currentPhase: PomodoroPhase = .work
     @Published var remainingTime: TimeInterval = PomodoroSettings.shared.workDuration
     @Published var cycleCount: Int = 0
+    @Published private(set) var totalFocusTime: TimeInterval = 0
+    @Published private(set) var totalBreakTime: TimeInterval = 0
 
     private var timer: Timer?
 
     // MARK: - Public API
 
-    /// Starts the timer for the CURRENT phase (does NOT reset to work).
-    /// Bug 3 fix: 不再调用 reset()，保留当前 phase 和 cycleCount。
     func start() {
         if state == .idle && remainingTime <= 0 {
-            // Edge case: time already depleted, restart current phase
             remainingTime = currentPhase.duration
         }
         state = .running
@@ -64,13 +62,6 @@ final class PomodoroEngine: ObservableObject {
         advanceToNextPhase()
     }
 
-    func completePhase() {
-        timer?.invalidate()
-        timer = nil
-        advanceToNextPhase()
-    }
-
-    /// Resets everything back to initial state.
     func reset() {
         timer?.invalidate()
         timer = nil
@@ -78,10 +69,8 @@ final class PomodoroEngine: ObservableObject {
         currentPhase = .work
         remainingTime = PomodoroSettings.shared.workDuration
         cycleCount = 0
-    }
-
-    var elapsedTime: TimeInterval {
-        currentPhase.duration - remainingTime
+        totalFocusTime = 0
+        totalBreakTime = 0
     }
 
     // MARK: - Private
@@ -96,33 +85,41 @@ final class PomodoroEngine: ObservableObject {
     private func tick() {
         guard remainingTime > 0 else { return }
         remainingTime -= 1
-
         if remainingTime <= 0 {
             advanceToNextPhase()
         }
     }
 
     private func advanceToNextPhase() {
-        // Stop the running timer
         timer?.invalidate()
         timer = nil
 
-        // Save the phase that just completed for notification
+        // Track cumulative time for the phase that just finished
+        switch currentPhase {
+        case .work:      totalFocusTime += currentPhase.duration
+        case .shortBreak, .longBreak: totalBreakTime += currentPhase.duration
+        }
+
         let completedPhase = currentPhase
 
         switch currentPhase {
         case .work:
             cycleCount += 1
             currentPhase = (cycleCount % PomodoroSettings.shared.cyclesBeforeLongBreak == 0)
-                ? .longBreak
-                : .shortBreak
+                ? .longBreak : .shortBreak
         case .shortBreak, .longBreak:
             currentPhase = .work
         }
         remainingTime = currentPhase.duration
         state = .running
         NotificationManager.shared.playCompletionSound(for: completedPhase)
-        NotificationManager.shared.scheduleCompletionNotification(for: completedPhase)
+        NotificationManager.shared.scheduleCompletionNotification(
+            for: completedPhase,
+            cycleCount: cycleCount,
+            totalCycles: PomodoroSettings.shared.cyclesBeforeLongBreak,
+            totalFocus: totalFocusTime,
+            totalBreak: totalBreakTime
+        )
         startTimer()
     }
 }

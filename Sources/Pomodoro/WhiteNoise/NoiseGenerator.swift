@@ -1,6 +1,8 @@
 import AVFoundation
 
-/// Plays bundled audio files with AVAudioPlayerNode .loops for reliable playback.
+/// Plays bundled audio files by scheduling the file directly (no in-memory buffer).
+/// Uses `scheduleFile` + re-schedule on completion instead of `.loops` + buffer,
+/// keeping memory usage at ~16KB page cache instead of ~53MB PCM buffer.
 final class NoiseGenerator: ObservableObject {
     static let shared = NoiseGenerator()
 
@@ -10,30 +12,29 @@ final class NoiseGenerator: ObservableObject {
     private(set) var currentType: NoiseType = .forest
     private(set) var currentVolume: Double = 0.5
     private var volume: Double = 0.5
-
-    private var format: AVAudioFormat {
-        AVAudioFormat(commonFormat: .pcmFormatFloat32,
-                      sampleRate: 44100, channels: 1, interleaved: false)!
-    }
+    /// Incremented each stop() to invalidate stale completion handlers.
+    private var generation: UInt64 = 0
 
     func play(type: NoiseType, volume: Double = 0.5) {
         if isPlaying && type == currentType {
             self.volume = volume; currentVolume = volume; playerNode?.volume = Float(volume); return
         }
         if isPlaying && type != currentType {
+            stop()
             currentType = type; self.volume = volume; currentVolume = volume
-            playerNode?.stop(); playFile(type)
+            isPlaying = true; setupAudioEngine(); scheduleFile(type)
             playerNode?.volume = Float(volume); playerNode?.play(); return
         }
         currentType = type; self.volume = volume; currentVolume = volume
         isPlaying = true; setupAudioEngine()
-        playFile(type)
+        scheduleFile(type)
         playerNode?.volume = Float(volume); playerNode?.play()
     }
 
     func stop() {
         guard let pn = playerNode, let eng = audioEngine else { return }
-        pn.stop(); eng.stop(); audioEngine = nil; playerNode = nil; isPlaying = false
+        pn.stop(); eng.stop(); audioEngine = nil; playerNode = nil
+        isPlaying = false; generation &+= 1
     }
 
     func setVolume(_ volume: Double) {
@@ -41,24 +42,29 @@ final class NoiseGenerator: ObservableObject {
         currentVolume = self.volume; playerNode?.volume = Float(self.volume)
     }
 
+    // MARK: - Private
+
     private func setupAudioEngine() {
         let engine = AVAudioEngine()
         let player = AVAudioPlayerNode()
         engine.attach(player)
-        engine.connect(player, to: engine.mainMixerNode, format: format)
+        if let url = Bundle.main.url(forResource: currentType.fileName, withExtension: "aac"),
+           let file = try? AVAudioFile(forReading: url) {
+            engine.connect(player, to: engine.mainMixerNode, format: file.processingFormat)
+        }
         do { try engine.start() } catch { isPlaying = false; return }
         audioEngine = engine; playerNode = player
     }
 
-    /// Reads AAC file into buffer and schedules with .loops.
-    private func playFile(_ type: NoiseType) {
+    /// Schedules the audio file. On completion, re-schedules only if generation matches.
+    private func scheduleFile(_ type: NoiseType) {
         guard let url = Bundle.main.url(forResource: type.fileName, withExtension: "aac"),
               let file = try? AVAudioFile(forReading: url) else { return }
-        // Use the file's native processing format — crucial for AAC compatibility.
-        guard let buf = AVAudioPCMBuffer(pcmFormat: file.processingFormat,
-                                         frameCapacity: AVAudioFrameCount(file.length)) else { return }
-        try? file.read(into: buf)
-        playerNode?.scheduleBuffer(buf, at: nil, options: .loops, completionHandler: nil)
+        let gen = generation
+        playerNode?.scheduleFile(file, at: nil, completionCallbackType: .dataPlayedBack) { [weak self] _ in
+            guard let self, self.isPlaying, self.generation == gen else { return }
+            self.scheduleFile(self.currentType)
+        }
     }
 }
 

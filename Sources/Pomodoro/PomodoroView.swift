@@ -30,26 +30,28 @@ struct PomodoroView: View {
 
             // --- Control buttons ---
             HStack(spacing: 16) {
-                Button(action: { engine.reset(); noiseGenerator.stop(); musicPlayer.stop()
-                    selectedNoise = nil; savedNoise = nil; savedMusic = nil }) {
+                Button(action: resetAll) {
                     Image(systemName: "arrow.counterclockwise").font(.body)
                 }
                 .disabled(engine.state == .idle && engine.currentPhase == .work)
+                .pointingCursor()
 
                 Button(action: toggleTimer) {
                     Image(systemName: engine.state == .running ? "pause.fill" : "play.fill")
                         .font(.title3).frame(width: 36, height: 36)
                         .background(phaseColor.opacity(0.2), in: Circle())
                 }
+                .pointingCursor()
 
                 Button(action: { engine.skip() }) {
                     Image(systemName: "forward.fill").font(.body)
                 }
+                .pointingCursor()
             }
 
             // --- Cycle dots ---
             HStack(spacing: 6) {
-                ForEach(0..<PomodoroSettings.shared.cyclesBeforeLongBreak, id: \.self) { i in
+                ForEach(0..<settings.cyclesBeforeLongBreak, id: \.self) { i in
                     Circle()
                         .fill(i < engine.cycleCount ? phaseColor : Color.gray.opacity(0.2))
                         .frame(width: 6, height: 6)
@@ -75,6 +77,7 @@ struct PomodoroView: View {
                                 .frame(width: 24, height: 24)
                         }
                         .buttonStyle(.plain)
+                        .pointingCursor()
                     }
                 }
 
@@ -89,6 +92,7 @@ struct PomodoroView: View {
                     }
                     .buttonStyle(.plain)
                     .help("音乐")
+                    .pointingCursor()
 
                     // Skip when playing
                     if musicPlayer.isPlaying {
@@ -100,6 +104,7 @@ struct PomodoroView: View {
                         }
                         .buttonStyle(.plain)
                         .help("下一首")
+                        .pointingCursor()
                     }
 
                     // Volume slider
@@ -126,6 +131,7 @@ struct PomodoroView: View {
                     .foregroundStyle(showSettings ? Color.blue : Color.secondary)
                 }
                 .buttonStyle(.plain)
+                .pointingCursor()
 
                 Spacer()
 
@@ -137,6 +143,7 @@ struct PomodoroView: View {
                     .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
+                .pointingCursor()
             }
 
             // Now playing indicator
@@ -184,8 +191,11 @@ struct PomodoroView: View {
             }
         }
         // Auto-pause/resume with phase changes (breaks)
+        // 休息时自动暂停（可配置）
         .onChange(of: engine.currentPhase) { _, newPhase in
+            let stopOnBreak = settings.stopAudioOnBreak
             if newPhase == .work {
+                // 切回专注：恢复之前暂停的音频
                 if let saved = savedNoise {
                     selectedNoise = saved.type
                     noiseGenerator.play(type: saved.type, volume: saved.volume)
@@ -194,7 +204,8 @@ struct PomodoroView: View {
                 if savedMusic != nil {
                     musicPlayer.play(); savedMusic = nil
                 }
-            } else {
+            } else if stopOnBreak {
+                // 切到休息：暂停音频
                 if let noise = selectedNoise {
                     savedNoise = (noise, volume)
                     noiseGenerator.stop(); selectedNoise = nil
@@ -205,6 +216,17 @@ struct PomodoroView: View {
                 }
             }
         }
+    }
+
+    // MARK: - Reset
+
+    private func resetAll() {
+        engine.reset()
+        noiseGenerator.stop()
+        musicPlayer.stop()
+        selectedNoise = nil
+        savedNoise = nil
+        savedMusic = nil
     }
 
     // MARK: - Music Toggle
@@ -274,6 +296,11 @@ struct PomodoroView: View {
             settingRow(label: "长休息", value: $settings.longBreakMinutes, suffix: "分钟", range: 1...99)
             settingRow(label: "长休息周期", value: $settings.cyclesBeforeLongBreak, suffix: "轮", range: 1...20)
             Divider()
+            Toggle(isOn: $settings.stopAudioOnBreak) {
+                Text("休息时暂停播放").font(.caption)
+            }
+            .toggleStyle(.switch)
+            Divider()
             // Music folder
             HStack {
                 Text("音乐文件夹").font(.caption).foregroundStyle(.secondary)
@@ -284,6 +311,7 @@ struct PomodoroView: View {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.blue)
+                .pointingCursor()
             }
             if !musicPlayer.musicFolder.isEmpty {
                 Text(musicPlayer.musicFolder)
@@ -331,5 +359,22 @@ struct PomodoroView: View {
         case .work:              return .orange
         case .shortBreak, .longBreak: return .green
         }
+    }
+}
+
+// MARK: - Pointing Hand Cursor
+
+private struct PointingCursor: ViewModifier {
+    func body(content: Content) -> some View {
+        content.onHover { inside in
+            if inside { NSCursor.pointingHand.push() }
+            else { NSCursor.pop() }
+        }
+    }
+}
+
+extension View {
+    fileprivate func pointingCursor() -> some View {
+        modifier(PointingCursor())
     }
 }

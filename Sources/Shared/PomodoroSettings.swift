@@ -17,6 +17,9 @@ final class PomodoroSettings: ObservableObject {
     @AppStorage("cyclesBeforeLongBreak") var cyclesBeforeLongBreak: Int = 4 {
         didSet { objectWillChange.send() }
     }
+    @AppStorage("stopAudioOnBreak") var stopAudioOnBreak: Bool = true {
+        didSet { objectWillChange.send() }
+    }
 
     var workDuration: TimeInterval { TimeInterval(workMinutes * 60) }
     var shortBreakDuration: TimeInterval { TimeInterval(shortBreakMinutes * 60) }
