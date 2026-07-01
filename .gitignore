@@ -1,8 +1,8 @@
-	.build/
-	.superpowers/
-	DerivedData/
-	*.xcuserdata
-	poda.xcodeproj/*
-	poda.xcodeproj/project.xcworkspace/*
-	xcuserdata/
-	.DS_Store
+.build/
+.superpowers/
+DerivedData/
+*.xcuserdata
+poda.xcodeproj/*
+poda.xcodeproj/project.xcworkspace/*
+xcuserdata/
+.DS_Store

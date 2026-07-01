@@ -110,12 +110,14 @@ let symbolRect = NSRect(
     height: symbolSize
 )
 
+let symbolCenterX = contentX + (contentSize - symbolSize) / 2 + symbolSize / 2
+
 NSColor(red: 0.70, green: 0.28, blue: 0.12, alpha: 0.90).set()
 symbolImage.draw(in: symbolRect, from: .zero, operation: .sourceOver, fraction: 1.0)
 
 NSGraphicsContext.restoreGraphicsState()
 
-// ── 7. Save as PNG ──────────────────────────────────────────────────
+// ── 8. Save as PNG ──────────────────────────────────────────────────
 guard let pngData = rep.representation(using: .png, properties: [:]) else {
     fputs("❌ Failed to encode PNG\n", stderr)
     exit(1)
