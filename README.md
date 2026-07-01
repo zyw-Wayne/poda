@@ -32,26 +32,6 @@
 
 ## 安装
 
-### 方式一：GitHub Releases（推荐）
-
-从 [GitHub Releases](https://github.com/zyw-Wayne/poda/releases) 下载最新 `.app` 压缩包，解压后拖入 `Applications` 文件夹。
-
-首次启动请在 **系统设置 → 通知 → Poda** 中允许通知提醒。
-
-### 方式二：Homebrew（待发布）
-
-```bash
-brew install --cask poda
-```
-
----
-
-## 从源码构建
-
-环境要求：**macOS 14+**、**Xcode 15+**（或 Swift 5.9+ 命令行工具）。
-
-### 直接构建运行
-
 ```bash
 cd poda
 ./build-and-run.sh
@@ -151,118 +131,12 @@ Poda
 
 ---
 
-## 发布 Release
-
-### 前置准备
-
-- **Apple Developer 账号**（$99/年）— 用于开发者签名和公证，用户安装时不会收到 Gatekeeper 警告
-- 如果只是自用或小范围分发，**ad-hoc 签名**（`codesign --sign -`）即可，但用户首次运行需右键 → 打开
-
-### 手动发布步骤
-
-#### 1. 更新版本号
-
-编辑 `Info.plist` 中的两个字段：
-
-| Key | 示例 |
-|-----|------|
-| `CFBundleShortVersionString` | `1.1.0`（面向用户的版本号） |
-| `CFBundleVersion` | `2`（构建序号，每次递增） |
-
-#### 2. 打 Git Tag
-
-```bash
-git tag -a v1.1.0 -m "v1.1.0"
-git push origin v1.1.0
-```
-
-#### 3. 构建 Release 二进制
-
-```bash
-cd poda
-swift build -c release
-```
-
-#### 4. 打包 .app Bundle
-
-```bash
-# 创建 .app 目录结构
-BINARY=".build/arm64-apple-macosx/release/Poda"
-APP_BUNDLE="Poda.app"
-rm -rf "$APP_BUNDLE"
-mkdir -p "$APP_BUNDLE/Contents/MacOS"
-mkdir -p "$APP_BUNDLE/Contents/Resources"
-
-# 拷贝二进制
-cp "$BINARY" "$APP_BUNDLE/Contents/MacOS/Poda"
-
-# 拷贝资源
-cp Info.plist "$APP_BUNDLE/Contents/Info.plist"
-cp Sources/Resources/Localizable.xcstrings "$APP_BUNDLE/Contents/Resources/"
-cp -r Sources/Resources/Assets.xcassets "$APP_BUNDLE/Contents/Resources/"
-cp Sources/Resources/Sounds/*.aac "$APP_BUNDLE/Contents/Resources/"
-```
-
-#### 5. 签名（二选一）
-
-**开发者证书签名 + 公证（推荐，适合公开发布）：**
-
-```bash
-# 签名
-codesign --force --deep --sign "Developer ID Application: YOUR NAME (TEAMID)" \
-  --timestamp --options runtime "$APP_BUNDLE"
-
-# 公证（需提前在 Apple Developer 后台生成 App-Specific Password）
-ditto -c -k --keepParent "$APP_BUNDLE" "$APP_BUNDLE.zip"
-xcrun notarytool submit "$APP_BUNDLE.zip" \
-  --apple-id "your@apple.id" \
-  --team-id "TEAMID" \
-  --password "app-specific-password" \
-  --wait
-
-# 公证通过后 stapling
-xcrun stapler staple "$APP_BUNDLE"
-rm "$APP_BUNDLE.zip"
-```
-
-**Ad-hoc 签名（适合自用或快速分发）：**
-
-```bash
-codesign --force --deep --sign - "$APP_BUNDLE"
-```
-
-#### 6. 压缩分发
-
-```bash
-ditto -c -k --keepParent "$APP_BUNDLE" "Poda-v1.1.0.zip"
-rm -rf "$APP_BUNDLE"
-```
-
-#### 7. 创建 GitHub Release
-
-在 [GitHub Releases 页面](https://github.com/zyw-Wayne/poda/releases) 点击 **Draft a new release**：
-
-- 选择刚推送的 tag（`v1.1.0`）
-- 填写 Release 标题和更新说明
-- 上传 `Poda-v1.1.0.zip`
-- 点击 **Publish release**
-
-### 自动化方案（CI/CD）
-
-可在 `.github/workflows/release.yml` 配置 GitHub Actions，每次推送 tag 时自动构建、签名、公证并上传 Release。示例工作流流程：
-
-1. `swift build -c release`
-2. 组装 `.app` bundle
-3. `codesign` + `notarytool` 公证
-4. 压缩为 `.zip`
-5. 用 `gh release create` 上传到 GitHub Releases
-
----
-
 ## 灵感来源
 
 - [TomatoBar](https://github.com/ivoronin/TomatoBar) — macOS 菜单栏番茄钟的启发
 - [MacMusicPlayer](https://github.com/samzong/MacMusicPlayer) — 本地音乐播放功能的参考
+
+> 由 **Reasonix** + **deepseek-v4-flash** 开发
 
 ---
 
