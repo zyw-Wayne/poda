@@ -7,6 +7,10 @@
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License">
 </p>
 
+<p align="center">
+  <img src="Sources/Resources/icon.png" width="128" alt="Poda Icon">
+</p>
+
 **Poda**（泊达）是一款 macOS 菜单栏番茄钟工具。专注、休息、白噪音、本地音乐 —— 全在菜单栏下拉面板中完成，不占用 Dock 栏空间。
 
 > **小体积 · 零依赖 · AI 友好**
