@@ -259,6 +259,13 @@ rm -rf "$APP_BUNDLE"
 
 ---
 
+## 灵感来源
+
+- [TomatoBar](https://github.com/ivoronin/TomatoBar) — macOS 菜单栏番茄钟的启发
+- [MacMusicPlayer](https://github.com/samzong/MacMusicPlayer) — 本地音乐播放功能的参考
+
+---
+
 ## License
 
 MIT — 详见 [LICENSE](./LICENSE) 文件。
