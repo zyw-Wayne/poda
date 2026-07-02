@@ -17,7 +17,7 @@ struct PomodoroView: View {
             if showSettings {
                 // --- Settings content ---
                 settingsSection
-                    .frame(height: 252)
+                    .frame(height: 295, alignment: .top)
                     .transition(.opacity.combined(with: .move(edge: .trailing)))
             } else {
                 // --- Timer + Audio content ---
@@ -115,9 +115,14 @@ struct PomodoroView: View {
                                 .frame(maxWidth: 100)
                             Image(systemName: "speaker.wave.3.fill").font(.caption2).foregroundStyle(.secondary)
                         }
+                        // Now playing
+                        if musicPlayer.isPlaying, let song = musicPlayer.currentSong {
+                            Text(song.fileExtensionStripped).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                        }
                     }
                 }
-                .frame(height: 252)
+                .padding(.top, 16)
+                .frame(height: 295, alignment: .top)
                 .transition(.opacity.combined(with: .move(edge: .leading)))
             }
 
@@ -146,11 +151,6 @@ struct PomodoroView: View {
                 }
                 .buttonStyle(.plain)
                 .pointingCursor()
-            }
-
-            // Now playing indicator
-            if musicPlayer.isPlaying, let song = musicPlayer.currentSong {
-                Text(song).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
             }
         }
         .padding(12)
@@ -292,28 +292,36 @@ struct PomodoroView: View {
 
     @ViewBuilder
     private var settingsSection: some View {
-        VStack(spacing: 6) {
-            // Project link
-            Link(destination: URL(string: "https://github.com/zyw-Wayne/poda")!) {
-                HStack(spacing: 4) {
-                    Image(systemName: "link").font(.caption2)
-                    Text("github.com/zyw-Wayne/poda").font(.caption2)
-                }
-                .foregroundStyle(.secondary)
+        VStack(spacing: 4) {
+            // Header - centered
+            HStack {
+                Spacer()
+                Image("icon")
+                    .resizable()
+                    .frame(width: 28, height: 28)
+                Text("Poda").font(.system(size: 14, weight: .semibold))
+                Text("v1.0").font(.caption).foregroundStyle(.secondary)
+                Spacer()
             }
-            .pointingCursor()
+
             Divider()
+
+            // Duration section
+            sectionLabel("时长")
             settingRow(label: "专注", value: $settings.workMinutes, suffix: "分钟", range: 1...99)
             settingRow(label: "短休息", value: $settings.shortBreakMinutes, suffix: "分钟", range: 1...60)
             settingRow(label: "长休息", value: $settings.longBreakMinutes, suffix: "分钟", range: 1...99)
             settingRow(label: "长休息周期", value: $settings.cyclesBeforeLongBreak, suffix: "轮", range: 1...20)
+
             Divider()
+
+            // Audio section
+            sectionLabel("音频")
             Toggle(isOn: $settings.stopAudioOnBreak) {
-                Text("休息时暂停播放").font(.caption)
+                Text("休息时暂停").font(.caption)
             }
             .toggleStyle(.switch)
-            Divider()
-            // Music folder
+
             HStack {
                 Text("音乐文件夹").font(.caption).foregroundStyle(.secondary)
                 Spacer()
@@ -329,8 +337,31 @@ struct PomodoroView: View {
                 Text(musicPlayer.musicFolder)
                     .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
             }
+
+            Spacer(minLength: 4)
+
+            Divider()
+
+            // Footer link
+            Link(destination: URL(string: "https://github.com/zyw-Wayne/poda")!) {
+                HStack(spacing: 4) {
+                    Image(systemName: "link").font(.caption2)
+                    Text("github.com/zyw-Wayne/poda").font(.caption2)
+                }
+            }
+            .pointingCursor()
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 6)
+    }
+
+    private func sectionLabel(_ title: String) -> some View {
+        HStack {
+            Text(title)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(.secondary)
+            Spacer()
+        }
+        .padding(.top, 2)
     }
 
     private func settingRow(label: String, value: Binding<Int>, suffix: String, range: ClosedRange<Int>) -> some View {
@@ -388,5 +419,13 @@ private struct PointingCursor: ViewModifier {
 extension View {
     fileprivate func pointingCursor() -> some View {
         modifier(PointingCursor())
+    }
+}
+
+// MARK: - String Helpers
+
+private extension String {
+    var fileExtensionStripped: String {
+        (self as NSString).deletingPathExtension
     }
 }
