@@ -14,109 +14,111 @@ struct PomodoroView: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            // --- Timer ring ---
-            ZStack {
-                Circle().stroke(lineWidth: 6).foregroundStyle(Color.gray.opacity(0.15))
-                Circle()
-                    .trim(from: 0, to: progress)
-                    .stroke(style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                    .foregroundStyle(phaseColor).rotationEffect(.degrees(-90))
-                VStack(spacing: 1) {
-                    Text(phaseLabel).font(.system(size: 10, weight: .medium)).foregroundStyle(phaseColor)
-                    Text(timeDisplay).font(.system(size: 24, weight: .medium, design: .monospaced))
-                }
-            }
-            .frame(width: 100, height: 100)
-
-            // --- Control buttons ---
-            HStack(spacing: 16) {
-                Button(action: resetAll) {
-                    Image(systemName: "arrow.counterclockwise").font(.body)
-                }
-                .disabled(engine.state == .idle && engine.currentPhase == .work)
-                .pointingCursor()
-
-                Button(action: toggleTimer) {
-                    Image(systemName: engine.state == .running ? "pause.fill" : "play.fill")
-                        .font(.title3).frame(width: 36, height: 36)
-                        .background(phaseColor.opacity(0.2), in: Circle())
-                }
-                .pointingCursor()
-
-                Button(action: { engine.skip() }) {
-                    Image(systemName: "forward.fill").font(.body)
-                }
-                .pointingCursor()
-            }
-
-            // --- Cycle dots ---
-            HStack(spacing: 6) {
-                ForEach(0..<settings.cyclesBeforeLongBreak, id: \.self) { i in
-                    Circle()
-                        .fill(i < engine.cycleCount ? phaseColor : Color.gray.opacity(0.2))
-                        .frame(width: 6, height: 6)
-                }
-            }
-
-            // --- Settings ---
             if showSettings {
-                settingsSection.transition(.opacity.combined(with: .move(edge: .top)))
-            }
-
-            Divider()
-
-            // --- Audio section ---
-            VStack(spacing: 6) {
-                // Row 1: Noise type buttons
-                HStack(spacing: 10) {
-                    ForEach(NoiseType.allCases) { type in
-                        Button(action: { toggleNoise(type) }) {
-                            Image(systemName: noiseIcon(for: type))
-                                .font(.caption)
-                                .foregroundStyle(selectedNoise == type ? Color.blue : Color.secondary)
-                                .frame(width: 24, height: 24)
+                // --- Settings content ---
+                settingsSection
+                    .frame(height: 252)
+                    .transition(.opacity.combined(with: .move(edge: .trailing)))
+            } else {
+                // --- Timer + Audio content ---
+                VStack(spacing: 12) {
+                    // --- Timer ring ---
+                    ZStack {
+                        Circle().stroke(lineWidth: 6).foregroundStyle(Color.gray.opacity(0.15))
+                        Circle()
+                            .trim(from: 0, to: progress)
+                            .stroke(style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                            .foregroundStyle(phaseColor).rotationEffect(.degrees(-90))
+                        VStack(spacing: 1) {
+                            Text(phaseLabel).font(.system(size: 10, weight: .medium)).foregroundStyle(phaseColor)
+                            Text(timeDisplay).font(.system(size: 24, weight: .medium, design: .monospaced))
                         }
-                        .buttonStyle(.plain)
+                    }
+                    .frame(width: 100, height: 100)
+
+                    // --- Control buttons ---
+                    HStack(spacing: 16) {
+                        Button(action: resetAll) {
+                            Image(systemName: "arrow.counterclockwise").font(.body)
+                        }
+                        .disabled(engine.state == .idle && engine.currentPhase == .work)
                         .pointingCursor()
-                    }
-                }
 
-                // Row 2: Music + shared volume
-                HStack(spacing: 8) {
-                    // Music play/stop
-                    Button(action: toggleMusic) {
-                        Image(systemName: musicPlayer.isPlaying ? "stop.fill" : "music.note")
-                            .font(.caption)
-                            .foregroundStyle(musicPlayer.isPlaying ? Color.green : Color.secondary)
-                            .frame(width: 24, height: 24)
-                    }
-                    .buttonStyle(.plain)
-                    .help("音乐")
-                    .pointingCursor()
-
-                    // Skip when playing
-                    if musicPlayer.isPlaying {
-                        Button(action: { musicPlayer.skip() }) {
-                            Image(systemName: "forward.fill")
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                                .frame(width: 16, height: 16)
+                        Button(action: toggleTimer) {
+                            Image(systemName: engine.state == .running ? "pause.fill" : "play.fill")
+                                .font(.title3).frame(width: 36, height: 36)
+                                .background(phaseColor.opacity(0.2), in: Circle())
                         }
-                        .buttonStyle(.plain)
-                        .help("下一首")
+                        .pointingCursor()
+
+                        Button(action: { engine.skip() }) {
+                            Image(systemName: "forward.fill").font(.body)
+                        }
                         .pointingCursor()
                     }
 
-                    // Volume slider
-                    Image(systemName: "speaker.fill").font(.caption2).foregroundStyle(.secondary)
-                    Slider(value: $volume, in: 0...0.6)
-                        .onChange(of: volume) { _, n in
-                            noiseGenerator.setVolume(n)
-                            musicPlayer.setVolume(n)
+                    // --- Cycle dots ---
+                    HStack(spacing: 6) {
+                        ForEach(0..<settings.cyclesBeforeLongBreak, id: \.self) { i in
+                            Circle()
+                                .fill(i < engine.cycleCount ? phaseColor : Color.gray.opacity(0.2))
+                                .frame(width: 6, height: 6)
                         }
-                        .frame(maxWidth: 100)
-                    Image(systemName: "speaker.wave.3.fill").font(.caption2).foregroundStyle(.secondary)
+                    }
+
+                    Divider()
+
+                    // --- Audio section ---
+                    VStack(spacing: 6) {
+                        HStack(spacing: 10) {
+                            ForEach(NoiseType.allCases) { type in
+                                Button(action: { toggleNoise(type) }) {
+                                    Image(systemName: noiseIcon(for: type))
+                                        .font(.caption)
+                                        .foregroundStyle(selectedNoise == type ? Color.blue : Color.secondary)
+                                        .frame(width: 24, height: 24)
+                                }
+                                .buttonStyle(.plain)
+                                .pointingCursor()
+                            }
+                        }
+
+                        HStack(spacing: 8) {
+                            Button(action: toggleMusic) {
+                                Image(systemName: musicPlayer.isPlaying ? "stop.fill" : "music.note")
+                                    .font(.caption)
+                                    .foregroundStyle(musicPlayer.isPlaying ? Color.green : Color.secondary)
+                                    .frame(width: 24, height: 24)
+                            }
+                            .buttonStyle(.plain)
+                            .help("音乐")
+                            .pointingCursor()
+
+                            if musicPlayer.isPlaying {
+                                Button(action: { musicPlayer.skip() }) {
+                                    Image(systemName: "forward.fill")
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                        .frame(width: 16, height: 16)
+                                }
+                                .buttonStyle(.plain)
+                                .help("下一首")
+                                .pointingCursor()
+                            }
+
+                            Image(systemName: "speaker.fill").font(.caption2).foregroundStyle(.secondary)
+                            Slider(value: $volume, in: 0...0.6)
+                                .onChange(of: volume) { _, n in
+                                    noiseGenerator.setVolume(n)
+                                    musicPlayer.setVolume(n)
+                                }
+                                .frame(maxWidth: 100)
+                            Image(systemName: "speaker.wave.3.fill").font(.caption2).foregroundStyle(.secondary)
+                        }
+                    }
                 }
+                .frame(height: 252)
+                .transition(.opacity.combined(with: .move(edge: .leading)))
             }
 
             Divider()
@@ -125,8 +127,8 @@ struct PomodoroView: View {
             HStack(spacing: 12) {
                 Button(action: { withAnimation(.easeInOut(duration: 0.2)) { showSettings.toggle() } }) {
                     HStack(spacing: 4) {
-                        Image(systemName: "gearshape").font(.caption)
-                        Text("设置").font(.caption)
+                        Image(systemName: showSettings ? "arrow.left" : "gearshape").font(.caption)
+                        Text(showSettings ? "返回" : "设置").font(.caption)
                     }
                     .foregroundStyle(showSettings ? Color.blue : Color.secondary)
                 }
@@ -291,6 +293,16 @@ struct PomodoroView: View {
     @ViewBuilder
     private var settingsSection: some View {
         VStack(spacing: 6) {
+            // Project link
+            Link(destination: URL(string: "https://github.com/zyw-Wayne/poda")!) {
+                HStack(spacing: 4) {
+                    Image(systemName: "link").font(.caption2)
+                    Text("github.com/zyw-Wayne/poda").font(.caption2)
+                }
+                .foregroundStyle(.secondary)
+            }
+            .pointingCursor()
+            Divider()
             settingRow(label: "专注", value: $settings.workMinutes, suffix: "分钟", range: 1...99)
             settingRow(label: "短休息", value: $settings.shortBreakMinutes, suffix: "分钟", range: 1...60)
             settingRow(label: "长休息", value: $settings.longBreakMinutes, suffix: "分钟", range: 1...99)
