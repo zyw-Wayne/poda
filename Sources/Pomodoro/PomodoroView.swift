@@ -192,30 +192,14 @@ struct PomodoroView: View {
                 }
             }
         }
-        // Auto-pause/resume with phase changes (breaks)
-        // 休息时自动暂停（可配置）
+        // Sync UI state on phase change (engine handles actual audio stop/restore)
         .onChange(of: engine.currentPhase) { _, newPhase in
-            let stopOnBreak = settings.stopAudioOnBreak
-            if newPhase == .work {
-                // 切回专注：恢复之前暂停的音频
-                if let saved = savedNoise {
-                    selectedNoise = saved.type
-                    noiseGenerator.play(type: saved.type, volume: saved.volume)
-                    savedNoise = nil
-                }
-                if savedMusic != nil {
-                    musicPlayer.play(); savedMusic = nil
-                }
-            } else if stopOnBreak {
-                // 切到休息：暂停音频
-                if let noise = selectedNoise {
-                    savedNoise = (noise, volume)
-                    noiseGenerator.stop(); selectedNoise = nil
-                }
-                if musicPlayer.isPlaying {
-                    savedMusic = musicPlayer.currentSong
-                    musicPlayer.stop()
-                }
+            if newPhase != .work {
+                selectedNoise = nil
+                savedNoise = nil
+                savedMusic = nil
+            } else if noiseGenerator.isPlaying {
+                selectedNoise = noiseGenerator.currentType
             }
         }
     }

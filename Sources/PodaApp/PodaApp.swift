@@ -1,8 +1,14 @@
 import SwiftUI
+import AppKit
 
 @main
 struct PodaApp: App {
     @ObservedObject private var engine = PomodoroEngine.shared
+
+    init() {
+        // Required for notifications on LSUIElement apps (macOS 14+)
+        NSApplication.shared.setActivationPolicy(.accessory)
+    }
 
     var body: some Scene {
         MenuBarExtra {

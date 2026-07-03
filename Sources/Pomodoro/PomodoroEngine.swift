@@ -35,6 +35,12 @@ final class PomodoroEngine: ObservableObject {
 
     private var timer: Timer?
 
+    // Saved audio state for auto-pause/restore on phase transitions.
+    // Lives here (not in PomodoroView) so it works even when the popup is closed.
+    private var savedNoiseType: NoiseType?
+    private var savedNoiseVolume: Double = 0.5
+    private var savedMusicWasPlaying = false
+
     // MARK: - Public API
 
     func start() {
@@ -75,6 +81,34 @@ final class PomodoroEngine: ObservableObject {
 
     // MARK: - Private
 
+    /// Stops audio when entering a break (if setting enabled), restores when entering work.
+    /// Lives in the engine so it works even when the menu bar popup is closed.
+    private func handleAudioForPhaseChange(newPhase: PomodoroPhase) {
+        let settings = PomodoroSettings.shared
+        if newPhase == .work {
+            if let noiseType = savedNoiseType {
+                NoiseGenerator.shared.play(type: noiseType, volume: savedNoiseVolume)
+                savedNoiseType = nil
+            }
+            if savedMusicWasPlaying {
+                MusicPlayer.shared.play()
+                savedMusicWasPlaying = false
+            }
+        } else if settings.stopAudioOnBreak {
+            let ng = NoiseGenerator.shared
+            if ng.isPlaying {
+                savedNoiseType = ng.currentType
+                savedNoiseVolume = ng.currentVolume
+                ng.stop()
+            }
+            let mp = MusicPlayer.shared
+            if mp.isPlaying {
+                savedMusicWasPlaying = true
+                mp.stop()
+            }
+        }
+    }
+
     private func startTimer() {
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             guard let self else { return }
@@ -112,6 +146,10 @@ final class PomodoroEngine: ObservableObject {
         }
         remainingTime = currentPhase.duration
         state = .running
+
+        // Auto-stop/restore audio on phase transitions (works even when popup is closed)
+        handleAudioForPhaseChange(newPhase: currentPhase)
+
         NotificationManager.shared.playCompletionSound(for: completedPhase)
         NotificationManager.shared.scheduleCompletionNotification(
             for: completedPhase,
