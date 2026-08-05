@@ -3,26 +3,35 @@ import XCTest
 
 final class PomodoroEngineTests: XCTestCase {
 
-    func testInitialStateIsIdle() {
+    /// Creates an engine with phase-completion side effects (notification,
+    /// completion sound) disabled — they require a host bundle and would crash
+    /// the bundle-less SwiftPM test process.
+    private func makeEngine() -> PomodoroEngine {
         let engine = PomodoroEngine()
+        engine.isSideEffectsEnabled = false
+        return engine
+    }
+
+    func testInitialStateIsIdle() {
+        let engine = makeEngine()
         XCTAssertEqual(engine.state, .idle)
     }
 
     func testStartChangesStateToRunning() {
-        let engine = PomodoroEngine()
+        let engine = makeEngine()
         engine.start()
         XCTAssertEqual(engine.state, .running)
     }
 
     func testPauseChangesStateToPaused() {
-        let engine = PomodoroEngine()
+        let engine = makeEngine()
         engine.start()
         engine.pause()
         XCTAssertEqual(engine.state, .paused)
     }
 
     func testResumeContinuesFromPaused() {
-        let engine = PomodoroEngine()
+        let engine = makeEngine()
         engine.start()
         engine.pause()
         engine.resume()
@@ -30,7 +39,7 @@ final class PomodoroEngineTests: XCTestCase {
     }
 
     func testSkipAdvancesToNextPhase() {
-        let engine = PomodoroEngine()
+        let engine = makeEngine()
         engine.start()
         XCTAssertTrue(engine.currentPhase == .work)
         engine.skip()
@@ -38,29 +47,30 @@ final class PomodoroEngineTests: XCTestCase {
     }
 
     func testCycleCountIncrementsOnWorkCompletion() {
-        let engine = PomodoroEngine()
+        let engine = makeEngine()
         engine.start()
-        // Simulate work completion by advancing time
-        let duration = AppConstants.Pomodoro.cyclesBeforeLongBreak
-        for _ in 0..<duration {
-            engine.completePhase()
+        // skip() advances exactly one phase: completing work (cycleCount += 1)
+        // and its following break is two skips, so 4 work completions = 8 skips.
+        for _ in 0..<4 {
+            engine.skip() // work -> break phase (increments cycleCount)
+            engine.skip() // break -> work
         }
-        XCTAssertEqual(engine.cycleCount, duration)
+        XCTAssertEqual(engine.cycleCount, AppConstants.Pomodoro.cyclesBeforeLongBreak)
     }
 
     func testLongBreakAfterFourCycles() {
-        let engine = PomodoroEngine()
+        let engine = makeEngine()
         engine.start()
         XCTAssertTrue(engine.currentPhase == .work)
 
-        // Complete 4 work cycles
-        for _ in 0..<4 {
-            engine.completePhase() // work -> shortBreak
-            engine.completePhase() // shortBreak -> work
+        // Complete 3 full cycles (work -> shortBreak -> work)
+        for _ in 0..<3 {
+            engine.skip() // work -> shortBreak
+            engine.skip() // shortBreak -> work
         }
 
-        // 5th work completion should trigger long break
-        engine.completePhase() // work -> longBreak
+        // 4th work completion should trigger long break
+        engine.skip() // work -> longBreak
         XCTAssertEqual(engine.currentPhase, .longBreak)
     }
 }

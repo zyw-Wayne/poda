@@ -1,3 +1,8 @@
+// ⚠️ 预留未接线：LocalizationManager.shared.localize(...) 没有任何调用点，
+// UI 字符串（PomodoroView / NotificationManager）均为硬编码中文。
+// Sources/Resources/Localizable.xcstrings 仅含 10 个 key，与 UI 实际字符串脱节。
+// 全量接入需要把各处硬编码替换为 localize() 调用并补全 xcstrings；当前默认
+// 本地化为 zh-Hans，接入后行为无可见变化，故暂缓。保留此类型以记录本地化设计意图。
 import Foundation
 
 /// Manages localized string lookups for the Poda application.

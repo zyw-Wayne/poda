@@ -1,3 +1,8 @@
+// ⚠️ 预留未接线：本文件定义的所有快捷键均未注册到任何监听器（无 NSEvent
+// monitor、无 .keyboardShortcut modifier），当前不生效。
+// 若要启用需注意：GlobalShortcuts.togglePomodoro 的 ⌘␣ 与 macOS Spotlight
+// 冲突，全局热键还需要辅助功能权限——启用前应重新设计键位。
+// 保留此文件以记录快捷键设计意图。
 import SwiftUI
 
 /// Keyboard shortcut definitions for Poda actions.

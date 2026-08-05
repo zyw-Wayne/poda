@@ -7,8 +7,6 @@ struct PomodoroView: View {
     private let noiseGenerator = NoiseGenerator.shared
     @ObservedObject private var musicPlayer = MusicPlayer.shared
     @State private var selectedNoise: NoiseType? = nil
-    @State private var savedNoise: (type: NoiseType, volume: Double)? = nil
-    @State private var savedMusic: String? = nil
     @AppStorage("sharedVolume") private var volume: Double = 0.3
     @State private var showSettings = false
 
@@ -160,44 +158,23 @@ struct PomodoroView: View {
             NotificationManager.shared.requestPermission()
             if noiseGenerator.isPlaying {
                 selectedNoise = noiseGenerator.currentType
-                savedNoise = (noiseGenerator.currentType, volume)
                 let v = noiseGenerator.currentVolume
                 if volume != v { volume = v }
             }
         }
-        // Auto-pause/resume noise and music with timer state
+        // UI-only sync: the engine owns audio pause/restore (pause/resume and
+        // phase transitions), the view only mirrors the highlight state.
         .onChange(of: engine.state) { _, newState in
             if newState == .paused || newState == .idle {
-                // Save and stop noise
-                if let noise = selectedNoise {
-                    savedNoise = (noise, volume)
-                    noiseGenerator.stop(); selectedNoise = nil
-                }
-                // Save and stop music
-                if musicPlayer.isPlaying {
-                    savedMusic = musicPlayer.currentSong
-                    musicPlayer.stop()
-                }
-            } else if newState == .running {
-                // Restore noise
-                if let saved = savedNoise {
-                    selectedNoise = saved.type
-                    noiseGenerator.play(type: saved.type, volume: saved.volume)
-                    savedNoise = nil
-                }
-                // Restore music
-                if savedMusic != nil {
-                    musicPlayer.play()
-                    savedMusic = nil
-                }
+                selectedNoise = nil
+            } else if newState == .running, noiseGenerator.isPlaying {
+                selectedNoise = noiseGenerator.currentType
             }
         }
         // Sync UI state on phase change (engine handles actual audio stop/restore)
         .onChange(of: engine.currentPhase) { _, newPhase in
             if newPhase != .work {
                 selectedNoise = nil
-                savedNoise = nil
-                savedMusic = nil
             } else if noiseGenerator.isPlaying {
                 selectedNoise = noiseGenerator.currentType
             }
@@ -207,12 +184,8 @@ struct PomodoroView: View {
     // MARK: - Reset
 
     private func resetAll() {
-        engine.reset()
-        noiseGenerator.stop()
-        musicPlayer.stop()
+        engine.reset()  // stops audio and clears restore state
         selectedNoise = nil
-        savedNoise = nil
-        savedMusic = nil
     }
 
     // MARK: - Music Toggle
@@ -220,7 +193,7 @@ struct PomodoroView: View {
     private func toggleMusic() {
         if musicPlayer.isPlaying {
             musicPlayer.stop()
-            savedMusic = nil
+            engine.clearAudioRestoreState()
         } else {
             if musicPlayer.songCount == 0 {
                 musicPlayer.pickFolder()
@@ -228,9 +201,10 @@ struct PomodoroView: View {
             if musicPlayer.songCount > 0 {
                 // Stop noise first (mutual exclusion)
                 if selectedNoise != nil {
-                    savedNoise = nil
                     noiseGenerator.stop(); selectedNoise = nil
                 }
+                // Manual play takes over: don't let an older auto-restore override it
+                engine.clearAudioRestoreState()
                 musicPlayer.play()
             }
         }
@@ -240,15 +214,17 @@ struct PomodoroView: View {
 
     private func toggleNoise(_ type: NoiseType) {
         if selectedNoise == type {
-            noiseGenerator.stop(); selectedNoise = nil; savedNoise = nil
+            noiseGenerator.stop(); selectedNoise = nil
+            engine.clearAudioRestoreState()
         } else {
             // Stop music first (mutual exclusion)
             if musicPlayer.isPlaying {
-                musicPlayer.stop(); savedMusic = nil
+                musicPlayer.stop()
             }
+            // Manual play takes over: don't let an older auto-restore override it
+            engine.clearAudioRestoreState()
             selectedNoise = type
             noiseGenerator.play(type: type, volume: volume)
-            savedNoise = nil
         }
     }
 

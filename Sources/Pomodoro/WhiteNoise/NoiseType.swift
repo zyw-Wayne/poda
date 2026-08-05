@@ -9,4 +9,15 @@ enum NoiseType: String, CaseIterable, Identifiable {
     case stream
     case thunderstorm
     case ocean
+
+    /// User-facing display name.
+    var displayName: String {
+        switch self {
+        case .forest:       return "森林"
+        case .campfire:     return "篝火"
+        case .stream:       return "溪流"
+        case .thunderstorm: return "雷雨"
+        case .ocean:        return "海浪"
+        }
+    }
 }
