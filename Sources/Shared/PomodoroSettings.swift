@@ -20,6 +20,18 @@ final class PomodoroSettings: ObservableObject {
     @AppStorage("stopAudioOnBreak") var stopAudioOnBreak: Bool = true {
         didSet { objectWillChange.send() }
     }
+    /// 音乐音源：false = 本地音乐文件夹；true = 在线电台（随机 FM）。
+    /// 切源动作（停播、清队列、清自动恢复）见 didSet，spec §5.3。
+    @AppStorage("useOnlineSource") var useOnlineSource = false {
+        didSet {
+            objectWillChange.send()
+            // 切源即停播并清理：防止 restoreAudio 在下次进入 work/resume 时
+            // 隐式播放新音源（PomodoroEngine.swift restoreAudio 检查 savedMusicWasPlaying）
+            MusicPlayer.shared.stop()
+            MusicPlayer.shared.clearOnlineState()
+            PomodoroEngine.shared.clearAudioRestoreState()
+        }
+    }
 
     var workDuration: TimeInterval { TimeInterval(workMinutes * 60) }
     var shortBreakDuration: TimeInterval { TimeInterval(shortBreakMinutes * 60) }

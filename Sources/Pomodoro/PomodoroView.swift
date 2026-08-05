@@ -15,7 +15,7 @@ struct PomodoroView: View {
             if showSettings {
                 // --- Settings content ---
                 settingsSection
-                    .frame(height: 295, alignment: .top)
+                    .frame(height: 340, alignment: .top)
                     .transition(.opacity.combined(with: .move(edge: .trailing)))
             } else {
                 // --- Timer + Audio content ---
@@ -194,6 +194,14 @@ struct PomodoroView: View {
         if musicPlayer.isPlaying {
             musicPlayer.stop()
             engine.clearAudioRestoreState()
+        } else if settings.useOnlineSource {
+            // 在线电台：无需选文件夹，直接拉取播放（spec §5.4）
+            if selectedNoise != nil {
+                noiseGenerator.stop(); selectedNoise = nil
+            }
+            // Manual play takes over: don't let an older auto-restore override it
+            engine.clearAudioRestoreState()
+            musicPlayer.play()
         } else {
             if musicPlayer.songCount == 0 {
                 musicPlayer.pickFolder()
@@ -260,7 +268,7 @@ struct PomodoroView: View {
                     .resizable()
                     .frame(width: 28, height: 28)
                 Text("Poda").font(.system(size: 14, weight: .semibold))
-                Text("v1.0").font(.caption).foregroundStyle(.secondary)
+                Text("v1.1").font(.caption).foregroundStyle(.secondary)
                 Spacer()
             }
 
@@ -282,20 +290,30 @@ struct PomodoroView: View {
             }
             .toggleStyle(.switch)
 
-            HStack {
-                Text("音乐文件夹").font(.caption).foregroundStyle(.secondary)
-                Spacer()
-                Button(action: { musicPlayer.pickFolder() }) {
-                    Text(musicPlayer.musicFolder.isEmpty ? "选择..." : "更改")
-                        .font(.caption)
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.blue)
-                .pointingCursor()
+            // 音源切换：本地音乐 / 在线电台（spec §5.3）
+            Picker("音源", selection: $settings.useOnlineSource) {
+                Text("本地音乐").tag(false)
+                Text("在线电台").tag(true)
             }
-            if !musicPlayer.musicFolder.isEmpty {
-                Text(musicPlayer.musicFolder)
-                    .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+            .pickerStyle(.segmented)
+            .labelsHidden()
+
+            if !settings.useOnlineSource {
+                HStack {
+                    Text("音乐文件夹").font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    Button(action: { musicPlayer.pickFolder() }) {
+                        Text(musicPlayer.musicFolder.isEmpty ? "选择..." : "更改")
+                            .font(.caption)
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.blue)
+                    .pointingCursor()
+                }
+                if !musicPlayer.musicFolder.isEmpty {
+                    Text(musicPlayer.musicFolder)
+                        .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                }
             }
 
             Spacer(minLength: 4)
