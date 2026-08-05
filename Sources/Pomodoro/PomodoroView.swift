@@ -298,6 +298,18 @@ struct PomodoroView: View {
             .pickerStyle(.segmented)
             .labelsHidden()
 
+            if settings.useOnlineSource {
+                // 在线电台来源：雀乐（indie.cn），点击跳转官网
+                Link(destination: URL(string: "https://www.indie.cn/")!) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "link").font(.caption2)
+                        Text("雀乐电台 · www.indie.cn").font(.caption2)
+                    }
+                }
+                .foregroundStyle(.blue)
+                .pointingCursor()
+            }
+
             if !settings.useOnlineSource {
                 HStack {
                     Text("音乐文件夹").font(.caption).foregroundStyle(.secondary)
