@@ -30,9 +30,9 @@ struct PomodoroView: View {
                         Image(systemName: showSettings ? "arrow.left" : "gearshape").font(.caption)
                         Text(showSettings ? "返回" : "设置").font(.caption)
                     }
-                    .foregroundStyle(showSettings ? Color.blue : Color.secondary)
+                    .foregroundStyle(showSettings ? PodaTheme.Palette.work : Color.secondary)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PodaTextButtonStyle())
                 .pointingCursor()
 
                 Spacer()
@@ -44,7 +44,7 @@ struct PomodoroView: View {
                     }
                     .foregroundStyle(.secondary)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PodaTextButtonStyle())
                 .pointingCursor()
             }
         }
@@ -108,11 +108,8 @@ struct PomodoroView: View {
                     Image(systemName: "arrow.counterclockwise")
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(.secondary)
-                        .frame(width: PodaTheme.Metrics.secondaryButton,
-                               height: PodaTheme.Metrics.secondaryButton)
-                        .background(PodaTheme.Palette.surface, in: Circle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PodaCircleButtonStyle(size: PodaTheme.Metrics.secondaryButton))
                 .disabled(engine.state == .idle && engine.currentPhase == .work)
                 .opacity(engine.state == .idle && engine.currentPhase == .work ? 0.35 : 1)
                 .pointingCursor()
@@ -121,22 +118,17 @@ struct PomodoroView: View {
                     Image(systemName: engine.state == .running ? "pause.fill" : "play.fill")
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(.white)
-                        .frame(width: PodaTheme.Metrics.primaryButton,
-                               height: PodaTheme.Metrics.primaryButton)
-                        .background(phaseColor, in: Circle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PodaCircleButtonStyle(size: PodaTheme.Metrics.primaryButton,
+                                                   fill: phaseColor))
                 .pointingCursor()
 
                 Button(action: { engine.skip() }) {
                     Image(systemName: "forward.fill")
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(.secondary)
-                        .frame(width: PodaTheme.Metrics.secondaryButton,
-                               height: PodaTheme.Metrics.secondaryButton)
-                        .background(PodaTheme.Palette.surface, in: Circle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PodaCircleButtonStyle(size: PodaTheme.Metrics.secondaryButton))
                 .pointingCursor()
             }
 
@@ -162,14 +154,12 @@ struct PomodoroView: View {
                         Image(systemName: noiseIcon(for: type))
                             .font(.system(size: 13, weight: .medium))
                             .foregroundStyle(selectedNoise == type ? phaseColor : Color.secondary)
-                            .frame(width: PodaTheme.Metrics.noiseButtonWidth,
-                                   height: PodaTheme.Metrics.noiseButtonHeight)
-                            .background(
-                                selectedNoise == type ? phaseColor.opacity(0.12) : Color.clear,
-                                in: RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            )
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PodaIconButtonStyle(
+                        width: PodaTheme.Metrics.noiseButtonWidth,
+                        height: PodaTheme.Metrics.noiseButtonHeight,
+                        selectedTint: selectedNoise == type ? phaseColor : nil
+                    ))
                     .pointingCursor()
                 }
             }
@@ -179,9 +169,11 @@ struct PomodoroView: View {
                     Image(systemName: musicPlayer.isPlaying ? "stop.fill" : "music.note")
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(musicPlayer.isPlaying ? phaseColor : Color.secondary)
-                        .frame(width: 26, height: 26)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PodaIconButtonStyle(
+                    width: 26, height: 26, cornerRadius: 13,
+                    selectedTint: musicPlayer.isPlaying ? phaseColor : nil
+                ))
                 .help("音乐")
                 .pointingCursor()
 
@@ -190,9 +182,8 @@ struct PomodoroView: View {
                         Image(systemName: "forward.fill")
                             .font(.system(size: 11, weight: .medium))
                             .foregroundStyle(.secondary)
-                            .frame(width: 22, height: 26)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PodaIconButtonStyle(width: 22, height: 26, cornerRadius: 6))
                     .help("下一首")
                     .pointingCursor()
                 }

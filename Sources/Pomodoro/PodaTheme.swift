@@ -12,6 +12,8 @@ enum PodaTheme {
         static let rest = Color(red: 0.247, green: 0.682, blue: 0.478)
         /// Raised surface on top of the menu bar material.
         static let surface = Color.primary.opacity(0.045)
+        /// Hovered surface.
+        static let surfaceActive = Color.primary.opacity(0.08)
         /// Inactive track for the progress ring and cycle dots.
         static let track = Color.primary.opacity(0.10)
         static let inactiveDot = Color.primary.opacity(0.18)
@@ -90,4 +92,109 @@ struct PodaAppIcon: View {
         }
         return nil
     }()
+}
+
+/// Circular control used by the transport buttons. A non-nil `fill` is the
+/// primary (phase-tinted) style; nil uses the neutral surface.
+struct PodaCircleButtonStyle: ButtonStyle {
+    let size: CGFloat
+    var fill: Color?
+
+    func makeBody(configuration: Configuration) -> some View {
+        StyleBody(configuration: configuration, size: size, fill: fill)
+    }
+
+    private struct StyleBody: View {
+        let configuration: ButtonStyleConfiguration
+        let size: CGFloat
+        let fill: Color?
+        @State private var hovering = false
+
+        var body: some View {
+            configuration.label
+                .frame(width: size, height: size)
+                .background(backgroundColor, in: Circle())
+                .scaleEffect(configuration.isPressed ? 0.94 : 1)
+                .onHover { hovering = $0 }
+                .animation(.easeOut(duration: 0.12), value: hovering)
+                .animation(.easeOut(duration: 0.10), value: configuration.isPressed)
+        }
+
+        private var backgroundColor: Color {
+            if let fill {
+                return hovering ? fill.opacity(0.88) : fill
+            }
+            return hovering ? PodaTheme.Palette.surfaceActive : PodaTheme.Palette.surface
+        }
+    }
+}
+
+/// Rounded icon control for noise and track buttons. `selectedTint` keeps the
+/// selected fill stable and suppresses the hover highlight.
+struct PodaIconButtonStyle: ButtonStyle {
+    let width: CGFloat
+    let height: CGFloat
+    var cornerRadius: CGFloat = 8
+    var selectedTint: Color?
+
+    func makeBody(configuration: Configuration) -> some View {
+        StyleBody(configuration: configuration,
+             width: width,
+             height: height,
+             cornerRadius: cornerRadius,
+             selectedTint: selectedTint)
+    }
+
+    private struct StyleBody: View {
+        let configuration: ButtonStyleConfiguration
+        let width: CGFloat
+        let height: CGFloat
+        let cornerRadius: CGFloat
+        let selectedTint: Color?
+        @State private var hovering = false
+
+        var body: some View {
+            configuration.label
+                .frame(width: width, height: height)
+                .background(
+                    backgroundColor,
+                    in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                )
+                .scaleEffect(configuration.isPressed ? 0.94 : 1)
+                .onHover { hovering = $0 }
+                .animation(.easeOut(duration: 0.12), value: hovering)
+                .animation(.easeOut(duration: 0.10), value: configuration.isPressed)
+        }
+
+        private var backgroundColor: Color {
+            if let selectedTint { return selectedTint.opacity(0.12) }
+            return hovering ? PodaTheme.Palette.surfaceActive : .clear
+        }
+    }
+}
+
+/// Text action used by the bottom bar and settings actions.
+struct PodaTextButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        StyleBody(configuration: configuration)
+    }
+
+    private struct StyleBody: View {
+        let configuration: ButtonStyleConfiguration
+        @State private var hovering = false
+
+        var body: some View {
+            configuration.label
+                .padding(.horizontal, 7)
+                .padding(.vertical, 3)
+                .background(
+                    hovering ? PodaTheme.Palette.surface : Color.clear,
+                    in: Capsule()
+                )
+                .opacity(configuration.isPressed ? 0.7 : 1)
+                .onHover { hovering = $0 }
+                .animation(.easeOut(duration: 0.12), value: hovering)
+                .animation(.easeOut(duration: 0.10), value: configuration.isPressed)
+        }
+    }
 }
