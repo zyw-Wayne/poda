@@ -11,117 +11,15 @@ struct PomodoroView: View {
     @State private var showSettings = false
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: PodaTheme.Metrics.sectionSpacing) {
             if showSettings {
                 // --- Settings content ---
                 settingsSection
                     .frame(height: 340, alignment: .top)
                     .transition(.opacity.combined(with: .move(edge: .trailing)))
             } else {
-                // --- Timer + Audio content ---
-                VStack(spacing: 12) {
-                    // --- Timer ring ---
-                    ZStack {
-                        Circle().stroke(lineWidth: 6).foregroundStyle(Color.gray.opacity(0.15))
-                        Circle()
-                            .trim(from: 0, to: progress)
-                            .stroke(style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                            .foregroundStyle(phaseColor).rotationEffect(.degrees(-90))
-                        VStack(spacing: 1) {
-                            Text(phaseLabel).font(.system(size: 10, weight: .medium)).foregroundStyle(phaseColor)
-                            Text(timeDisplay).font(.system(size: 24, weight: .medium, design: .monospaced))
-                        }
-                    }
-                    .frame(width: 100, height: 100)
-
-                    // --- Control buttons ---
-                    HStack(spacing: 16) {
-                        Button(action: resetAll) {
-                            Image(systemName: "arrow.counterclockwise").font(.body)
-                        }
-                        .disabled(engine.state == .idle && engine.currentPhase == .work)
-                        .pointingCursor()
-
-                        Button(action: toggleTimer) {
-                            Image(systemName: engine.state == .running ? "pause.fill" : "play.fill")
-                                .font(.title3).frame(width: 36, height: 36)
-                                .background(phaseColor.opacity(0.2), in: Circle())
-                        }
-                        .pointingCursor()
-
-                        Button(action: { engine.skip() }) {
-                            Image(systemName: "forward.fill").font(.body)
-                        }
-                        .pointingCursor()
-                    }
-
-                    // --- Cycle dots ---
-                    HStack(spacing: 6) {
-                        ForEach(0..<settings.cyclesBeforeLongBreak, id: \.self) { i in
-                            Circle()
-                                .fill(i < engine.cycleCount ? phaseColor : Color.gray.opacity(0.2))
-                                .frame(width: 6, height: 6)
-                        }
-                    }
-
-                    Divider()
-
-                    // --- Audio section ---
-                    VStack(spacing: 6) {
-                        HStack(spacing: 10) {
-                            ForEach(NoiseType.allCases) { type in
-                                Button(action: { toggleNoise(type) }) {
-                                    Image(systemName: noiseIcon(for: type))
-                                        .font(.caption)
-                                        .foregroundStyle(selectedNoise == type ? Color.blue : Color.secondary)
-                                        .frame(width: 24, height: 24)
-                                }
-                                .buttonStyle(.plain)
-                                .pointingCursor()
-                            }
-                        }
-
-                        HStack(spacing: 8) {
-                            Button(action: toggleMusic) {
-                                Image(systemName: musicPlayer.isPlaying ? "stop.fill" : "music.note")
-                                    .font(.caption)
-                                    .foregroundStyle(musicPlayer.isPlaying ? Color.green : Color.secondary)
-                                    .frame(width: 24, height: 24)
-                            }
-                            .buttonStyle(.plain)
-                            .help("音乐")
-                            .pointingCursor()
-
-                            if musicPlayer.isPlaying {
-                                Button(action: { musicPlayer.skip() }) {
-                                    Image(systemName: "forward.fill")
-                                        .font(.caption2)
-                                        .foregroundStyle(.secondary)
-                                        .frame(width: 16, height: 16)
-                                }
-                                .buttonStyle(.plain)
-                                .help("下一首")
-                                .pointingCursor()
-                            }
-
-                            Image(systemName: "speaker.fill").font(.caption2).foregroundStyle(.secondary)
-                            Slider(value: $volume, in: 0...0.6)
-                                .onChange(of: volume) { _, n in
-                                    noiseGenerator.setVolume(n)
-                                    musicPlayer.setVolume(n)
-                                }
-                                .frame(maxWidth: 100)
-                            Image(systemName: "speaker.wave.3.fill").font(.caption2).foregroundStyle(.secondary)
-                        }
-                        // Now playing
-                        if musicPlayer.isPlaying, let song = musicPlayer.currentSong {
-                            Text(song.fileExtensionStripped).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-                        }
-                    }
-                }
-                .padding(.top, 16)
-                .frame(height: 295, alignment: .top)
-                .transition(.opacity.combined(with: .move(edge: .leading)))
+                timerSection
+                    .transition(.opacity.combined(with: .move(edge: .leading)))
             }
 
             Divider()
@@ -151,8 +49,8 @@ struct PomodoroView: View {
                 .pointingCursor()
             }
         }
-        .padding(12)
-        .frame(width: 240)
+        .padding(PodaTheme.Metrics.panelPadding)
+        .frame(width: PodaTheme.Metrics.panelWidth)
         .animation(.easeInOut(duration: 0.2), value: showSettings)
         .onAppear {
             NotificationManager.shared.requestPermission()
@@ -179,6 +77,152 @@ struct PomodoroView: View {
                 selectedNoise = noiseGenerator.currentType
             }
         }
+    }
+
+    // MARK: - Main content
+
+    private var timerSection: some View {
+        VStack(spacing: PodaTheme.Metrics.sectionSpacing) {
+            ZStack {
+                Circle()
+                    .stroke(PodaTheme.Palette.track, lineWidth: PodaTheme.Metrics.ringStroke)
+                Circle()
+                    .trim(from: 0, to: progress)
+                    .stroke(
+                        phaseColor,
+                        style: StrokeStyle(lineWidth: PodaTheme.Metrics.ringStroke, lineCap: .round)
+                    )
+                    .rotationEffect(.degrees(-90))
+                VStack(spacing: 2) {
+                    Text(phaseLabel)
+                        .font(PodaTheme.Typography.phase)
+                        .foregroundStyle(phaseColor)
+                    Text(timeDisplay)
+                        .font(PodaTheme.Typography.timer)
+                        .foregroundStyle(.primary)
+                }
+            }
+            .frame(width: PodaTheme.Metrics.ringSize, height: PodaTheme.Metrics.ringSize)
+
+            HStack(spacing: PodaTheme.Metrics.controlSpacing) {
+                Button(action: resetAll) {
+                    Image(systemName: "arrow.counterclockwise")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .frame(width: PodaTheme.Metrics.secondaryButton,
+                               height: PodaTheme.Metrics.secondaryButton)
+                        .background(PodaTheme.Palette.surface, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .disabled(engine.state == .idle && engine.currentPhase == .work)
+                .opacity(engine.state == .idle && engine.currentPhase == .work ? 0.35 : 1)
+                .pointingCursor()
+
+                Button(action: toggleTimer) {
+                    Image(systemName: engine.state == .running ? "pause.fill" : "play.fill")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: PodaTheme.Metrics.primaryButton,
+                               height: PodaTheme.Metrics.primaryButton)
+                        .background(phaseColor, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .pointingCursor()
+
+                Button(action: { engine.skip() }) {
+                    Image(systemName: "forward.fill")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .frame(width: PodaTheme.Metrics.secondaryButton,
+                               height: PodaTheme.Metrics.secondaryButton)
+                        .background(PodaTheme.Palette.surface, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .pointingCursor()
+            }
+
+            HStack(spacing: 6) {
+                ForEach(0..<settings.cyclesBeforeLongBreak, id: \.self) { i in
+                    Circle()
+                        .fill(i < engine.cycleCount ? phaseColor : PodaTheme.Palette.inactiveDot)
+                        .frame(width: 7, height: 7)
+                }
+            }
+
+            audioSection
+        }
+        .padding(.top, 4)
+        .frame(maxWidth: .infinity)
+    }
+
+    private var audioSection: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 6) {
+                ForEach(NoiseType.allCases) { type in
+                    Button(action: { toggleNoise(type) }) {
+                        Image(systemName: noiseIcon(for: type))
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(selectedNoise == type ? phaseColor : Color.secondary)
+                            .frame(width: PodaTheme.Metrics.noiseButtonWidth,
+                                   height: PodaTheme.Metrics.noiseButtonHeight)
+                            .background(
+                                selectedNoise == type ? phaseColor.opacity(0.12) : Color.clear,
+                                in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .pointingCursor()
+                }
+            }
+
+            HStack(spacing: 8) {
+                Button(action: toggleMusic) {
+                    Image(systemName: musicPlayer.isPlaying ? "stop.fill" : "music.note")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(musicPlayer.isPlaying ? phaseColor : Color.secondary)
+                        .frame(width: 26, height: 26)
+                }
+                .buttonStyle(.plain)
+                .help("音乐")
+                .pointingCursor()
+
+                if musicPlayer.isPlaying {
+                    Button(action: { musicPlayer.skip() }) {
+                        Image(systemName: "forward.fill")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 22, height: 26)
+                    }
+                    .buttonStyle(.plain)
+                    .help("下一首")
+                    .pointingCursor()
+                }
+
+                Image(systemName: "speaker.fill")
+                    .font(.system(size: 9))
+                    .foregroundStyle(.tertiary)
+                Slider(value: $volume, in: 0...0.6)
+                    .tint(phaseColor)
+                    .onChange(of: volume) { _, n in
+                        noiseGenerator.setVolume(n)
+                        musicPlayer.setVolume(n)
+                    }
+                    .frame(maxWidth: .infinity)
+                Image(systemName: "speaker.wave.3.fill")
+                    .font(.system(size: 9))
+                    .foregroundStyle(.tertiary)
+            }
+
+            // Always present so starting or stopping playback keeps the card
+            // height stable; shows the source when nothing is playing.
+            Text(audioStatusText)
+                .font(PodaTheme.Typography.micro)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .frame(maxWidth: .infinity, minHeight: 12, alignment: .leading)
+        }
+        .podaCard()
     }
 
     // MARK: - Reset
@@ -388,10 +432,17 @@ struct PomodoroView: View {
     }
 
     private var phaseColor: Color {
-        switch engine.currentPhase {
-        case .work:              return .orange
-        case .shortBreak, .longBreak: return .green
+        PodaTheme.accent(for: engine.currentPhase)
+    }
+
+    private var audioStatusText: String {
+        if musicPlayer.isPlaying, let song = musicPlayer.currentSong {
+            return song.fileExtensionStripped
         }
+        if settings.useOnlineSource { return "在线电台 · 雀乐" }
+        return musicPlayer.songCount > 0
+            ? "本地音乐 · \(musicPlayer.songCount) 首"
+            : "本地音乐 · 未选择文件夹"
     }
 }
 
