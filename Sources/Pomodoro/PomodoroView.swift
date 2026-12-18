@@ -7,7 +7,7 @@ struct PomodoroView: View {
     private let noiseGenerator = NoiseGenerator.shared
     @ObservedObject private var musicPlayer = MusicPlayer.shared
     @State private var selectedNoise: NoiseType? = nil
-    @AppStorage("sharedVolume") private var volume: Double = 0.3
+    @State private var volume: Double = MusicPlayer.shared.sharedVolume
     @State private var showSettings = false
 
     var body: some View {
@@ -146,18 +146,34 @@ struct PomodoroView: View {
                 .pointingCursor()
             }
 
-            HStack(spacing: 6) {
-                ForEach(0..<settings.safeCyclesBeforeLongBreak, id: \.self) { i in
-                    Circle()
-                        .fill(i < engine.completedInCycle ? phaseColor : PodaTheme.Palette.inactiveDot)
-                        .frame(width: 7, height: 7)
-                }
-            }
+            cycleIndicator
 
             audioSection
         }
         .padding(.top, 4)
         .frame(maxWidth: .infinity)
+    }
+
+    /// Progress through the current long-break cycle. Dials fit up to 12 phases
+    /// (12 × 7pt + 11 × 6pt = 150pt inside 236pt of usable width); beyond that a
+    /// counter replaces them, because 20 dots would overflow the panel.
+    @ViewBuilder
+    private var cycleIndicator: some View {
+        let cycles = settings.safeCyclesBeforeLongBreak
+        if cycles > 12 {
+            Text("\(engine.completedInCycle)/\(cycles)")
+                .font(PodaTheme.Typography.micro)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+        } else {
+            HStack(spacing: 6) {
+                ForEach(0..<cycles, id: \.self) { i in
+                    Circle()
+                        .fill(i < engine.completedInCycle ? phaseColor : PodaTheme.Palette.inactiveDot)
+                        .frame(width: 7, height: 7)
+                }
+            }
+        }
     }
 
     private var audioSection: some View {
@@ -205,13 +221,18 @@ struct PomodoroView: View {
                 Image(systemName: "speaker.fill")
                     .font(.system(size: 9))
                     .foregroundStyle(.tertiary)
-                Slider(value: $volume, in: 0...0.6)
-                    .tint(phaseColor)
-                    .onChange(of: volume) { _, n in
-                        noiseGenerator.setVolume(n)
-                        musicPlayer.setVolume(n)
-                    }
-                    .frame(maxWidth: .infinity)
+                Slider(value: $volume, in: 0...0.6) { editing in
+                    // Persist once when the drag ends: binding @AppStorage
+                    // directly wrote through cfprefsd on every drag event.
+                    guard !editing else { return }
+                    musicPlayer.setSharedVolume(volume)
+                }
+                .tint(phaseColor)
+                .onChange(of: volume) { _, newValue in
+                    noiseGenerator.setVolume(newValue)
+                    musicPlayer.setVolume(newValue)
+                }
+                .frame(maxWidth: .infinity)
                 Image(systemName: "speaker.wave.3.fill")
                     .font(.system(size: 9))
                     .foregroundStyle(.tertiary)
@@ -482,10 +503,16 @@ struct PomodoroView: View {
 
 private struct PointingCursor: ViewModifier {
     func body(content: Content) -> some View {
-        content.onHover { inside in
-            if inside { NSCursor.pointingHand.push() }
-            else { NSCursor.pop() }
-        }
+        content
+            .onHover { inside in
+                // `push()`/`pop()` are a stack, and a view that disappears while
+                // hovered never delivers `onHover(false)` — e.g. hovering "next
+                // track" when music stops removes the button, or closing the
+                // panel under the pointer. The hand cursor then stayed stuck for
+                // the whole app. `set()` is idempotent.
+                (inside ? NSCursor.pointingHand : NSCursor.arrow).set()
+            }
+            .onDisappear { NSCursor.arrow.set() }
     }
 }
 

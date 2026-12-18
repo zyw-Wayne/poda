@@ -218,8 +218,10 @@ final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
         playLocal()
     }
 
-    /// Sync volume with the shared slider (routes to the active engine).
+    /// Live level update: applies to the running engine and to the next track,
+    /// but does not persist. `setSharedVolume` writes it once the drag ends.
     func setVolume(_ volume: Double) {
+        self.volume = volume
         audioPlayer?.volume = Float(volume)
         player?.volume = Float(volume)
     }
