@@ -37,5 +37,10 @@ final class PomodoroSettings: ObservableObject {
     var shortBreakDuration: TimeInterval { TimeInterval(shortBreakMinutes * 60) }
     var longBreakDuration: TimeInterval { TimeInterval(longBreakMinutes * 60) }
 
+    /// `@AppStorage` accepts whatever is already in UserDefaults, so the raw
+    /// value can be 0 or negative when edited outside the Stepper's range —
+    /// `% 0` traps and `0..<n` crashes. Always read through this.
+    var safeCyclesBeforeLongBreak: Int { max(1, cyclesBeforeLongBreak) }
+
     private init() {}
 }

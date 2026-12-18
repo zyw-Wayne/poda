@@ -139,9 +139,9 @@ struct PomodoroView: View {
             }
 
             HStack(spacing: 6) {
-                ForEach(0..<settings.cyclesBeforeLongBreak, id: \.self) { i in
+                ForEach(0..<settings.safeCyclesBeforeLongBreak, id: \.self) { i in
                     Circle()
-                        .fill(i < engine.cycleCount ? phaseColor : PodaTheme.Palette.inactiveDot)
+                        .fill(i < engine.completedInCycle ? phaseColor : PodaTheme.Palette.inactiveDot)
                         .frame(width: 7, height: 7)
                 }
             }
@@ -443,8 +443,10 @@ struct PomodoroView: View {
     }
 
     private var progress: Double {
-        guard engine.currentPhase.duration > 0 else { return 0 }
-        return 1.0 - (engine.remainingTime / engine.currentPhase.duration)
+        // Uses the duration snapshotted when the phase started, so editing the
+        // settings mid-phase does not make the ring jump.
+        guard engine.phaseDuration > 0 else { return 0 }
+        return 1.0 - (engine.remainingTime / engine.phaseDuration)
     }
 
     private var timeDisplay: String {

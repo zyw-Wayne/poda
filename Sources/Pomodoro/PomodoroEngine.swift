@@ -26,20 +26,43 @@ enum PomodoroState: Equatable {
 ///
 /// Remaining time is derived from a monotonic clock (`systemUptime`) rather than
 /// a per-second decrement, so the countdown does not drift when the run loop is
-/// delayed (sleep, throttling, …). The timer only drives UI refresh.
+/// delayed (sleep, throttling, …). The timer only drives UI refresh, and the
+/// published value is quantised to whole seconds so it changes once per second
+/// instead of at the polling rate.
 final class PomodoroEngine: ObservableObject {
     static let shared = PomodoroEngine()
 
+    /// Countdown polling interval. Kept below one second so timer jitter never
+    /// makes the displayed second stall; only whole-second changes are published.
+    private static let tickInterval: TimeInterval = 0.5
+
     @Published private(set) var state: PomodoroState = .idle
     @Published var currentPhase: PomodoroPhase = .work
+    /// Remaining seconds, quantised to whole seconds.
     @Published var remainingTime: TimeInterval = PomodoroSettings.shared.workDuration
-    @Published var cycleCount: Int = 0
+    /// Duration snapshotted when the phase started. Editing the settings while a
+    /// phase runs must not rescale the progress ring or inflate the credited time.
+    @Published private(set) var phaseDuration: TimeInterval = PomodoroSettings.shared.workDuration
+    /// Work phases completed over the whole session (statistics, notifications).
+    @Published private(set) var cycleCount: Int = 0
+    /// Work phases completed inside the current long-break cycle (the dials).
+    @Published private(set) var completedInCycle: Int = 0
     @Published private(set) var totalFocusTime: TimeInterval = 0
     @Published private(set) var totalBreakTime: TimeInterval = 0
 
     /// Uptime (seconds) at which the current phase ends. Basis of the countdown.
-    private var phaseEndUptime: TimeInterval = 0
+    private var phaseDeadline: TimeInterval = 0
     private var timer: Timer?
+
+    /// Monotonic clock. Injectable so tests can advance time deterministically.
+    var now: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+
+    /// When false, `startTimer()` records the deadline but installs no `Timer`.
+    /// Tests drive `tick()` directly instead.
+    var isTimerEnabled = true
+
+    /// Work phases per long-break cycle, clamped against out-of-range stored values.
+    var cyclesPerLongBreak: Int { PomodoroSettings.shared.safeCyclesBeforeLongBreak }
 
     /// When false, phase-completion side effects (completion sound, notification)
     /// are skipped. Tests disable this to avoid `UNUserNotificationCenter` in a
@@ -56,8 +79,11 @@ final class PomodoroEngine: ObservableObject {
     // MARK: - Public API
 
     func start() {
-        if state == .idle && remainingTime <= 0 {
-            remainingTime = currentPhase.duration
+        if state == .idle {
+            // A fresh start always uses the current settings; a paused phase
+            // keeps its snapshot and resumes through `resume()`.
+            phaseDuration = currentPhase.duration
+            remainingTime = phaseDuration
         }
         state = .running
         startTimer()
@@ -66,8 +92,7 @@ final class PomodoroEngine: ObservableObject {
     /// Pauses the timer and suspends audio (saved so `resume()` can restore it).
     func pause() {
         state = .paused
-        timer?.invalidate()
-        timer = nil
+        cancelTimer()
         suspendAudio()
     }
 
@@ -77,19 +102,22 @@ final class PomodoroEngine: ObservableObject {
         restoreAudio()
     }
 
+    /// Ends the current phase early without crediting it: no cycle counter, no
+    /// cumulative time, no completion sound or notification. Only a phase that
+    /// actually ran down to zero counts as completed.
     func skip() {
-        timer?.invalidate()
-        timer = nil
-        advanceToNextPhase()
+        cancelTimer()
+        advanceToNextPhase(completed: false)
     }
 
     func reset() {
-        timer?.invalidate()
-        timer = nil
+        cancelTimer()
         state = .idle
         currentPhase = .work
-        remainingTime = PomodoroSettings.shared.workDuration
+        phaseDuration = PomodoroSettings.shared.workDuration
+        remainingTime = phaseDuration
         cycleCount = 0
+        completedInCycle = 0
         totalFocusTime = 0
         totalBreakTime = 0
         NoiseGenerator.shared.stop()
@@ -149,55 +177,84 @@ final class PomodoroEngine: ObservableObject {
     // MARK: - Timer
 
     private func startTimer() {
-        phaseEndUptime = ProcessInfo.processInfo.systemUptime + remainingTime
-        timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+        cancelTimer()
+        phaseDeadline = now() + remainingTime
+        guard isTimerEnabled else { return }
+        let timer = Timer(timeInterval: Self.tickInterval, repeats: true) { [weak self] _ in
             self?.tick()
         }
+        timer.tolerance = 0.1
+        // `.default` mode does not fire while a modal panel (NSOpenPanel) or a
+        // menu tracking loop runs, which froze the countdown whenever the user
+        // opened the music folder picker.
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
     }
 
-    private func tick() {
-        let now = ProcessInfo.processInfo.systemUptime
-        let newRemaining = phaseEndUptime - now
-        if newRemaining <= 0 {
-            remainingTime = 0
-            advanceToNextPhase()
-        } else {
-            remainingTime = newRemaining
-        }
-    }
-
-    private func advanceToNextPhase() {
+    private func cancelTimer() {
         timer?.invalidate()
         timer = nil
+    }
 
-        // Track cumulative time for the phase that just finished
-        switch currentPhase {
-        case .work:      totalFocusTime += currentPhase.duration
-        case .shortBreak, .longBreak: totalBreakTime += currentPhase.duration
+    /// Advances the countdown. Internal so tests can drive it with an injected clock.
+    func tick() {
+        guard state == .running else { return }
+        let remaining = phaseDeadline - now()
+        guard remaining > 0 else {
+            remainingTime = 0
+            advanceToNextPhase(completed: true)
+            return
+        }
+        let wholeSeconds = TimeInterval(Int(remaining.rounded(.up)))
+        guard wholeSeconds != remainingTime else { return }
+        remainingTime = wholeSeconds
+    }
+
+    private func advanceToNextPhase(completed: Bool) {
+        cancelTimer()
+
+        let finishedPhase = currentPhase
+        if completed {
+            switch finishedPhase {
+            case .work: totalFocusTime += phaseDuration
+            case .shortBreak, .longBreak: totalBreakTime += phaseDuration
+            }
         }
 
-        let completedPhase = currentPhase
-
-        switch currentPhase {
+        switch finishedPhase {
         case .work:
-            cycleCount += 1
-            currentPhase = (cycleCount % PomodoroSettings.shared.cyclesBeforeLongBreak == 0)
+            if completed {
+                cycleCount += 1
+                completedInCycle += 1
+            }
+            // An uncompleted work phase never earns a long break.
+            currentPhase = (completed && completedInCycle % cyclesPerLongBreak == 0)
                 ? .longBreak : .shortBreak
-        case .shortBreak, .longBreak:
+        case .shortBreak:
+            currentPhase = .work
+        case .longBreak:
             currentPhase = .work
         }
-        remainingTime = currentPhase.duration
+
+        // The notification reports the cycle that just finished; the dials reset
+        // only once the long break is over.
+        let reportedCycles = completedInCycle
+        if finishedPhase == .longBreak { completedInCycle = 0 }
+
+        phaseDuration = currentPhase.duration
+        remainingTime = phaseDuration
         state = .running
 
         // Auto-stop/restore audio on phase transitions (works even when popup is closed)
         handleAudioForPhaseChange(newPhase: currentPhase)
 
-        if isSideEffectsEnabled {
-            NotificationManager.shared.playCompletionSound(for: completedPhase)
+        if isSideEffectsEnabled && completed {
+            NotificationManager.shared.playCompletionSound(for: finishedPhase)
             NotificationManager.shared.scheduleCompletionNotification(
-                for: completedPhase,
-                cycleCount: cycleCount,
-                totalCycles: PomodoroSettings.shared.cyclesBeforeLongBreak,
+                for: finishedPhase,
+                nextPhase: currentPhase,
+                cycleCount: reportedCycles,
+                totalCycles: cyclesPerLongBreak,
                 totalFocus: totalFocusTime,
                 totalBreak: totalBreakTime
             )
