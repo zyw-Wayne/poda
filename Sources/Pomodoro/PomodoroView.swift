@@ -15,7 +15,6 @@ struct PomodoroView: View {
             if showSettings {
                 // --- Settings content ---
                 settingsSection
-                    .frame(height: 340, alignment: .top)
                     .transition(.opacity.combined(with: .move(edge: .trailing)))
             } else {
                 timerSection
@@ -304,109 +303,135 @@ struct PomodoroView: View {
 
     @ViewBuilder
     private var settingsSection: some View {
-        VStack(spacing: 4) {
-            // Header - centered
-            HStack {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                PodaAppIcon(size: 26)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Poda").font(.system(size: 14, weight: .semibold))
+                    Text("v1.1")
+                        .font(PodaTheme.Typography.micro)
+                        .foregroundStyle(.secondary)
+                }
                 Spacer()
-                Image("icon")
-                    .resizable()
-                    .frame(width: 28, height: 28)
-                Text("Poda").font(.system(size: 14, weight: .semibold))
-                Text("v1.1").font(.caption).foregroundStyle(.secondary)
-                Spacer()
+            }
+            .padding(.horizontal, 2)
+
+            settingsGroup("时长") {
+                settingRow(label: "专注", value: $settings.workMinutes, suffix: "分钟", range: 1...99)
+                settingRow(label: "短休息", value: $settings.shortBreakMinutes, suffix: "分钟", range: 1...60)
+                settingRow(label: "长休息", value: $settings.longBreakMinutes, suffix: "分钟", range: 1...99)
+                settingRow(label: "长休息周期", value: $settings.cyclesBeforeLongBreak, suffix: "轮", range: 1...20)
             }
 
-            Divider()
+            settingsGroup("音频") {
+                HStack {
+                    Text("休息时暂停")
+                        .font(PodaTheme.Typography.body)
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                    Spacer()
+                    Toggle("", isOn: $settings.stopAudioOnBreak)
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                        .controlSize(.small)
+                        .accessibilityLabel("休息时暂停")
+                }
 
-            // Duration section
-            sectionLabel("时长")
-            settingRow(label: "专注", value: $settings.workMinutes, suffix: "分钟", range: 1...99)
-            settingRow(label: "短休息", value: $settings.shortBreakMinutes, suffix: "分钟", range: 1...60)
-            settingRow(label: "长休息", value: $settings.longBreakMinutes, suffix: "分钟", range: 1...99)
-            settingRow(label: "长休息周期", value: $settings.cyclesBeforeLongBreak, suffix: "轮", range: 1...20)
+                // 音源切换：本地音乐 / 在线电台（spec §5.3）
+                Picker("音源", selection: $settings.useOnlineSource) {
+                    Text("本地音乐").tag(false)
+                    Text("在线电台").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
 
-            Divider()
-
-            // Audio section
-            sectionLabel("音频")
-            Toggle(isOn: $settings.stopAudioOnBreak) {
-                Text("休息时暂停").font(.caption)
-            }
-            .toggleStyle(.switch)
-
-            // 音源切换：本地音乐 / 在线电台（spec §5.3）
-            Picker("音源", selection: $settings.useOnlineSource) {
-                Text("本地音乐").tag(false)
-                Text("在线电台").tag(true)
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-
-            if settings.useOnlineSource {
-                // 在线电台来源：雀乐（indie.cn），点击跳转官网
-                Link(destination: URL(string: "https://www.indie.cn/")!) {
-                    HStack(spacing: 4) {
-                        Image(systemName: "link").font(.caption2)
-                        Text("雀乐电台 · www.indie.cn").font(.caption2)
+                if settings.useOnlineSource {
+                    // 在线电台来源：雀乐（indie.cn），点击跳转官网
+                    Link(destination: URL(string: "https://www.indie.cn/")!) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "arrow.up.right.square")
+                                .font(.system(size: 10))
+                            Text("雀乐电台 · www.indie.cn")
+                                .font(PodaTheme.Typography.micro)
+                        }
+                    }
+                    .foregroundStyle(PodaTheme.Palette.work)
+                    .pointingCursor()
+                } else {
+                    HStack {
+                        Text("音乐文件夹")
+                            .font(PodaTheme.Typography.micro)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Button(action: { musicPlayer.pickFolder() }) {
+                            Text(musicPlayer.musicFolder.isEmpty ? "选择" : "更改")
+                                .font(PodaTheme.Typography.micro)
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(PodaTheme.Palette.work)
+                        .pointingCursor()
+                    }
+                    if !musicPlayer.musicFolder.isEmpty {
+                        Text(musicPlayer.musicFolder)
+                            .font(PodaTheme.Typography.micro)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
                     }
                 }
-                .foregroundStyle(.blue)
+            }
+
+            settingsGroup("关于") {
+                Link(destination: URL(string: "https://github.com/zyw-Wayne/poda")!) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "arrow.up.right.square")
+                            .font(.system(size: 10))
+                        Text("github.com/zyw-Wayne/poda")
+                            .font(PodaTheme.Typography.micro)
+                    }
+                }
+                .foregroundStyle(PodaTheme.Palette.work)
                 .pointingCursor()
             }
-
-            if !settings.useOnlineSource {
-                HStack {
-                    Text("音乐文件夹").font(.caption).foregroundStyle(.secondary)
-                    Spacer()
-                    Button(action: { musicPlayer.pickFolder() }) {
-                        Text(musicPlayer.musicFolder.isEmpty ? "选择..." : "更改")
-                            .font(.caption)
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.blue)
-                    .pointingCursor()
-                }
-                if !musicPlayer.musicFolder.isEmpty {
-                    Text(musicPlayer.musicFolder)
-                        .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-                }
-            }
-
-            Spacer(minLength: 4)
-
-            Divider()
-
-            // Footer link
-            Link(destination: URL(string: "https://github.com/zyw-Wayne/poda")!) {
-                HStack(spacing: 4) {
-                    Image(systemName: "link").font(.caption2)
-                    Text("github.com/zyw-Wayne/poda").font(.caption2)
-                }
-            }
-            .pointingCursor()
         }
-        .padding(.vertical, 6)
+        .padding(.bottom, 2)
     }
 
-    private func sectionLabel(_ title: String) -> some View {
-        HStack {
+    private func settingsGroup<Content: View>(_ title: String,
+                                               @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
             Text(title)
-                .font(.system(size: 10, weight: .semibold))
+                .font(PodaTheme.Typography.sectionTitle)
+                .foregroundStyle(.secondary)
+                .padding(.leading, 2)
+            VStack(alignment: .leading, spacing: 8) {
+                content()
+            }
+            .padding(9)
+            .background(
+                PodaTheme.Palette.surface,
+                in: RoundedRectangle(cornerRadius: PodaTheme.Metrics.cardRadius, style: .continuous)
+            )
+        }
+    }
+
+    private func settingRow(label: String, value: Binding<Int>, suffix: String,
+                            range: ClosedRange<Int>) -> some View {
+        HStack(spacing: 8) {
+            Text(label)
+                .font(PodaTheme.Typography.body)
                 .foregroundStyle(.secondary)
             Spacer()
-        }
-        .padding(.top, 2)
-    }
-
-    private func settingRow(label: String, value: Binding<Int>, suffix: String, range: ClosedRange<Int>) -> some View {
-        HStack {
-            Text(label).font(.caption).foregroundStyle(.secondary)
-            Spacer()
-            Stepper("\(value.wrappedValue) \(suffix)", value: value, in: range)
-                .font(.caption)
-                .onChange(of: value.wrappedValue) { _, _ in
-                    if engine.state == .idle { engine.reset() }
-                }
+            Stepper(value: value, in: range) {
+                Text("\(value.wrappedValue) \(suffix)")
+                    .font(PodaTheme.Typography.body)
+                    .monospacedDigit()
+                    .frame(minWidth: 54, alignment: .trailing)
+            }
+            .controlSize(.small)
+            .onChange(of: value.wrappedValue) { _, _ in
+                if engine.state == .idle { engine.reset() }
+            }
         }
     }
 

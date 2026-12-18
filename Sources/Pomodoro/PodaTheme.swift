@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// Visual constants for the menu bar panel. Kept in one place so the timer,
@@ -34,7 +35,9 @@ enum PodaTheme {
         static let timer = Font.system(size: 30, weight: .semibold, design: .rounded)
             .monospacedDigit()
         static let phase = Font.system(size: 11, weight: .medium)
+        static let body = Font.system(size: 12)
         static let micro = Font.system(size: 10)
+        static let sectionTitle = Font.system(size: 10, weight: .semibold)
     }
 
     static func accent(for phase: PomodoroPhase) -> Color {
@@ -55,4 +58,36 @@ extension View {
                 in: RoundedRectangle(cornerRadius: PodaTheme.Metrics.cardRadius, style: .continuous)
             )
     }
+}
+
+/// App icon loaded from the bundle copied by `build-and-run.sh`.
+/// The asset catalog is not shipped in the app bundle, so `Image("icon")`
+/// cannot resolve there; `icon.icns` is the reliable resource.
+struct PodaAppIcon: View {
+    let size: CGFloat
+
+    var body: some View {
+        Group {
+            if let image = Self.image {
+                Image(nsImage: image).resizable().interpolation(.high)
+            } else {
+                Image(systemName: "timer")
+                    .resizable()
+                    .scaledToFit()
+                    .padding(size * 0.18)
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+
+    private static let image: NSImage? = {
+        for ext in ["icns", "png"] {
+            if let url = Bundle.main.url(forResource: "icon", withExtension: ext),
+               let image = NSImage(contentsOf: url) {
+                return image
+            }
+        }
+        return nil
+    }()
 }
