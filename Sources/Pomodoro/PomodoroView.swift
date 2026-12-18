@@ -59,11 +59,19 @@ struct PomodoroView: View {
         .animation(.easeInOut(duration: 0.2), value: showSettings)
         .onAppear {
             NotificationManager.shared.requestPermission()
+            // Lazily enumerates the saved folder so the footer can show a count
+            // without scanning the disk at launch.
+            musicPlayer.prepare()
             if noiseGenerator.isPlaying {
                 selectedNoise = noiseGenerator.currentType
                 let v = noiseGenerator.currentVolume
                 if volume != v { volume = v }
             }
+        }
+        // Playback starts on its own when the folder scan lands, so the noise
+        // highlight has to clear without a button press.
+        .onChange(of: musicPlayer.isPlaying) { _, playing in
+            if playing { selectedNoise = nil }
         }
         // UI-only sync: the engine owns audio pause/restore (pause/resume and
         // phase transitions), the view only mirrors the highlight state.
@@ -243,18 +251,18 @@ struct PomodoroView: View {
             engine.clearAudioRestoreState()
             musicPlayer.play()
         } else {
-            if musicPlayer.songCount == 0 {
+            if musicPlayer.musicFolder.isEmpty {
+                // Playback starts from the scan completion once a folder is picked.
                 musicPlayer.pickFolder()
+                return
             }
-            if musicPlayer.songCount > 0 {
-                // Stop noise first (mutual exclusion)
-                if selectedNoise != nil {
-                    noiseGenerator.stop(); selectedNoise = nil
-                }
-                // Manual play takes over: don't let an older auto-restore override it
-                engine.clearAudioRestoreState()
-                musicPlayer.play()
+            // Stop noise first (mutual exclusion)
+            if selectedNoise != nil {
+                noiseGenerator.stop(); selectedNoise = nil
             }
+            // Manual play takes over: don't let an older auto-restore override it
+            engine.clearAudioRestoreState()
+            musicPlayer.play()
         }
     }
 
@@ -464,9 +472,9 @@ struct PomodoroView: View {
             return song.fileExtensionStripped
         }
         if settings.useOnlineSource { return "在线电台 · 雀乐" }
-        return musicPlayer.songCount > 0
-            ? "本地音乐 · \(musicPlayer.songCount) 首"
-            : "本地音乐 · 未选择文件夹"
+        return musicPlayer.musicFolder.isEmpty
+            ? "本地音乐 · 未选择文件夹"
+            : "本地音乐 · \(musicPlayer.songCount) 首"
     }
 }
 

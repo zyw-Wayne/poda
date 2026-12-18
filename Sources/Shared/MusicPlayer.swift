@@ -25,25 +25,51 @@ final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
     @Published private(set) var isPlaying = false
     @Published private(set) var currentSong: String?
     @Published private(set) var songCount: Int = 0
-    /// Shared volume, synced with noise slider via UserDefaults.
-    var sharedVolume: Double {
-        get {
-            let v = UserDefaults.standard.double(forKey: "sharedVolume")
-            return v == 0 ? 0.3 : v
-        }
-        set { UserDefaults.standard.set(newValue, forKey: "sharedVolume") }
-    }
+    /// Folder music. Writable so the settings page can change it; assigning
+    /// rescans and updates the persisted path.
     @Published var musicFolder: String = "" {
-        didSet { UserDefaults.standard.set(musicFolder, forKey: "musicFolder"); scanFolder() }
+        didSet {
+            UserDefaults.standard.set(musicFolder, forKey: "musicFolder")
+            scanFolder()
+        }
     }
 
-    // MARK: - 本地引擎（AVAudioPlayer，完全保留）
+    /// Extensions AVFoundation can actually decode on macOS. `ogg` and `wma`
+    /// were advertised before even though they can never be opened, which made
+    /// a folder full of them hit the skip path on every track.
+    static let supportedExtensions: Set<String> = ["mp3", "m4a", "aac", "wav", "flac"]
+
+    private static let volumeKey = "sharedVolume"
+
+    /// Cached so the slider can update live without a UserDefaults write per
+    /// drag event (cfprefsd round-trips on every change).
+    private var volume: Double
+
+    /// Shared volume, synced with the noise slider. `0` is a valid (muted)
+    /// value, so "not set yet" is detected by the key's absence, not the value.
+    var sharedVolume: Double { volume }
+
+    /// Persists the volume. Called once when the drag ends, not per event.
+    func setSharedVolume(_ value: Double) {
+        volume = value
+        UserDefaults.standard.set(value, forKey: Self.volumeKey)
+    }
+
+    // MARK: - 本地引擎（AVAudioPlayer）
 
     private var audioPlayer: AVAudioPlayer?
     private var songs: [URL] = []
     private var currentIndex: Int = 0
 
-    private let supported: Set<String> = ["mp3", "m4a", "aac", "wav", "flac", "ogg", "wma"]
+    /// Suppresses the scan triggered by the initial folder assignment; nothing
+    /// is enumerated until the panel or a play request needs the track list.
+    private var scanSuppressed = true
+    private var hasScanned = false
+    /// Incremented per scan so a slow earlier scan cannot overwrite a newer one.
+    private var scanGeneration = 0
+    /// Set when playback was requested before the track list was ready, so the
+    /// scan completion can start it instead of guessing a fixed delay.
+    private var pendingAutoplay = false
 
     // MARK: - 在线引擎（AVPlayer + FMRadioQueue，spec §5.2）
 
@@ -63,52 +89,91 @@ final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
     private var useOnlineSource: Bool { PomodoroSettings.shared.useOnlineSource }
 
     private override init() {
+        volume = (UserDefaults.standard.object(forKey: Self.volumeKey) as? Double) ?? 0.3
         super.init()
-        if let saved = UserDefaults.standard.string(forKey: "musicFolder") {
-            musicFolder = saved  // didSet triggers scanFolder()
-        }
+        musicFolder = UserDefaults.standard.string(forKey: "musicFolder") ?? ""
+        scanSuppressed = false
         setupOnlineQueue()
     }
 
     // MARK: - 扫描 / 选文件夹（本地）
 
+    /// Enumerates the saved folder once, lazily. Called when the panel appears
+    /// so the footer can show a track count without scanning at launch.
+    func prepare() {
+        guard !hasScanned, !musicFolder.isEmpty, !useOnlineSource else { return }
+        scanFolder()
+    }
+
     func scanFolder() {
-        guard !musicFolder.isEmpty else { songs = []; songCount = 0; return }
-        guard FileManager.default.fileExists(atPath: musicFolder) else { return }
-        // Scan on background thread to avoid UI freeze on large folders
+        guard !scanSuppressed else { return }
+        hasScanned = true
+        scanGeneration &+= 1
+        let generation = scanGeneration
+        let folder = musicFolder
+
+        guard !folder.isEmpty else {
+            songs = []
+            songCount = 0
+            return
+        }
+        guard FileManager.default.fileExists(atPath: folder) else {
+            songs = []
+            songCount = 0
+            return
+        }
+
+        // Scan on a background queue to avoid freezing the panel on large folders.
+        // The path is captured, so the background pass never reads published state.
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            guard let self else { return }
-            let url = URL(fileURLWithPath: self.musicFolder)
-            let enumerator = FileManager.default.enumerator(at: url, includingPropertiesForKeys: nil)
-            var found: [URL] = []
-            while let file = enumerator?.nextObject() as? URL {
-                if self.supported.contains(file.pathExtension.lowercased()) { found.append(file) }
-            }
-            let shuffled = found.shuffled()
+            let found = Self.enumerateTracks(in: folder)
             DispatchQueue.main.async {
-                self.songs = shuffled
-                self.songCount = shuffled.count
+                guard let self, generation == self.scanGeneration else { return }
+                self.songs = found
+                self.songCount = found.count
                 self.currentIndex = 0
+                if self.pendingAutoplay {
+                    self.pendingAutoplay = false
+                    if !found.isEmpty { self.play() }
+                }
             }
         }
     }
 
-    func pickFolder() {
-        DispatchQueue.main.async {
-            let panel = NSOpenPanel()
-            panel.canChooseFiles = false
-            panel.canChooseDirectories = true
-            panel.canCreateDirectories = true
-            panel.message = "选择音乐文件夹"
-            panel.prompt = "选择"
-            panel.directoryURL = FileManager.default.urls(for: .musicDirectory, in: .userDomainMask).first
-            guard panel.runModal() == .OK, let url = panel.url else { return }
-            self.musicFolder = url.path
-            // Scan is async; auto-play once ready
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
-                if self?.songCount ?? 0 > 0 { self?.play() }
+    /// Collects supported tracks under `folder`, shuffled.
+    private static func enumerateTracks(in folder: String) -> [URL] {
+        let url = URL(fileURLWithPath: folder)
+        guard let enumerator = FileManager.default.enumerator(at: url,
+                                                              includingPropertiesForKeys: nil) else {
+            return []
+        }
+        var found: [URL] = []
+        while let file = enumerator.nextObject() as? URL {
+            if supportedExtensions.contains(file.pathExtension.lowercased()) {
+                found.append(file)
             }
         }
+        return found.shuffled()
+    }
+
+    func pickFolder() {
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async { [weak self] in self?.pickFolder() }
+            return
+        }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.message = "选择音乐文件夹"
+        panel.prompt = "选择"
+        panel.directoryURL = FileManager.default.urls(for: .musicDirectory, in: .userDomainMask).first
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        // Play as soon as the scan installs its results; the old code guessed
+        // 0.3 s, which either played nothing (slow disk) or played the previous
+        // folder's tracks (fast disk, count still stale).
+        pendingAutoplay = true
+        musicFolder = url.path   // didSet -> scanFolder() -> autoplay
     }
 
     // MARK: - 公共接口（按音源路由）
@@ -118,9 +183,16 @@ final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
         if NoiseGenerator.shared.isPlaying { NoiseGenerator.shared.stop() }
         if useOnlineSource {
             playOnline()
-        } else {
-            playLocal()
+            return
         }
+        guard !musicFolder.isEmpty else { return }
+        if songs.isEmpty {
+            // Track list not ready yet: scan now and start when it lands.
+            pendingAutoplay = true
+            scanFolder()
+            return
+        }
+        playLocal()
     }
 
     /// Sync volume with the shared slider (routes to the active engine).
@@ -136,6 +208,7 @@ final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
         player?.replaceCurrentItem(with: nil)
         currentItem = nil
         detachObservers()
+        pendingAutoplay = false
         isPlaying = false
         currentSong = nil
     }
@@ -169,10 +242,9 @@ final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
     private func skipLocal() {
         audioPlayer?.stop()
         audioPlayer = nil
-        if !songs.isEmpty {
-            currentIndex = (currentIndex + 1) % songs.count
-            playCurrent()
-        }
+        guard !songs.isEmpty else { return }
+        currentIndex = (currentIndex + 1) % songs.count
+        playCurrent()
     }
 
     /// Uses AVAudioPlayer for direct file playback — no format conversion, best quality.
@@ -182,21 +254,36 @@ final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
         audioPlayer?.stop()
         audioPlayer = nil
 
-        let url = songs[currentIndex]
-        currentSong = url.lastPathComponent
+        guard let opened = Self.firstPlayableTrack(in: songs, startingAt: currentIndex,
+                                                   open: { try? AVAudioPlayer(contentsOf: $0) }) else {
+            // Every track in the folder failed to open. Stop instead of
+            // sweeping the list forever.
+            isPlaying = false
+            currentSong = nil
+            return
+        }
 
-        guard let player = try? AVAudioPlayer(contentsOf: url) else { scheduleNext(); return }
+        currentIndex = opened.index
+        currentSong = songs[opened.index].lastPathComponent
+        let player = opened.player
         player.delegate = self
-        let vol = sharedVolume == 0 ? 0.3 : sharedVolume
-        player.volume = Float(vol)
+        player.volume = Float(volume)
         player.play()
         audioPlayer = player
     }
 
-    private func scheduleNext() {
-        guard isPlaying else { return }
-        currentIndex = (currentIndex + 1) % songs.count
-        playCurrent()
+    /// Tries every track at most once, starting at `start` and wrapping, and
+    /// returns the first one that opens. The previous implementation advanced
+    /// with `% count` and recursed, so a folder whose files were all
+    /// undecodable overflowed the stack.
+    static func firstPlayableTrack(in songs: [URL], startingAt start: Int,
+                                   open: (URL) -> AVAudioPlayer?) -> (index: Int, player: AVAudioPlayer)? {
+        guard !songs.isEmpty else { return nil }
+        for offset in 0..<songs.count {
+            let index = (start + offset) % songs.count
+            if let player = open(songs[index]) { return (index, player) }
+        }
+        return nil
     }
 
     // MARK: - 在线引擎
@@ -249,7 +336,7 @@ final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
         if player == nil { player = AVPlayer() }
         player?.replaceCurrentItem(with: item)   // 旧 item 及缓冲随之释放（零持久化）
         currentItem = item
-        player?.volume = Float(sharedVolume == 0 ? 0.3 : sharedVolume)
+        player?.volume = Float(volume)
         player?.play()
     }
 
@@ -356,7 +443,7 @@ final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
 extension MusicPlayer {
     func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
         DispatchQueue.main.async { [weak self] in
-            self?.scheduleNext()
+            self?.skipLocal()
         }
     }
 }
