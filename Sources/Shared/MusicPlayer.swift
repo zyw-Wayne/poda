@@ -191,12 +191,18 @@ final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
         panel.message = "选择音乐文件夹"
         panel.prompt = "选择"
         panel.directoryURL = FileManager.default.urls(for: .musicDirectory, in: .userDomainMask).first
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        // Play as soon as the scan installs its results; the old code guessed
-        // 0.3 s, which either played nothing (slow disk) or played the previous
-        // folder's tracks (fast disk, count still stale).
-        pendingAutoplay = true
-        musicFolder = url.path   // didSet -> scanFolder() -> autoplay
+        // Asynchronous instead of `runModal()`: a modal loop blocks the app's
+        // main run loop, so the countdown, menu bar label and phase transitions
+        // all stall while the picker is open. `begin` keeps them running.
+        NSApp.activate(ignoringOtherApps: true)
+        panel.begin { [weak self] response in
+            guard response == .OK, let url = panel.url else { return }
+            // Play as soon as the scan installs its results; the old code
+            // guessed 0.3 s, which either played nothing (slow disk) or played
+            // the previous folder's tracks (fast disk, count still stale).
+            self?.pendingAutoplay = true
+            self?.musicFolder = url.path   // didSet -> scanFolder() -> autoplay
+        }
     }
 
     // MARK: - 公共接口（按音源路由）
