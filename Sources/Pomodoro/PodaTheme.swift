@@ -23,7 +23,7 @@ enum PodaTheme {
         static let panelWidth: CGFloat = 264
         /// Tall enough for the settings page, so switching pages never resizes
         /// the window or moves the bottom bar.
-        static let panelMinHeight: CGFloat = 411
+        static let panelHeight: CGFloat = 411
         static let panelPadding: CGFloat = 14
         static let ringSize: CGFloat = 112
         static let ringStroke: CGFloat = 7

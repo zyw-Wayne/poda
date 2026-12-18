@@ -55,7 +55,7 @@ struct PomodoroView: View {
         }
         .padding(PodaTheme.Metrics.panelPadding)
         .frame(width: PodaTheme.Metrics.panelWidth)
-        .frame(minHeight: PodaTheme.Metrics.panelMinHeight)
+        .frame(height: PodaTheme.Metrics.panelHeight)
         .animation(.easeInOut(duration: 0.2), value: showSettings)
         .onAppear {
             NotificationManager.shared.requestPermission()
@@ -300,7 +300,7 @@ struct PomodoroView: View {
 
     @ViewBuilder
     private var settingsSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 PodaAppIcon(size: 26)
                 VStack(alignment: .leading, spacing: 1) {
@@ -396,15 +396,15 @@ struct PomodoroView: View {
 
     private func settingsGroup<Content: View>(_ title: String,
                                                @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 4) {
             Text(title)
                 .font(PodaTheme.Typography.sectionTitle)
                 .foregroundStyle(.secondary)
                 .padding(.leading, 2)
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 7) {
                 content()
             }
-            .padding(9)
+            .padding(8)
             .background(
                 PodaTheme.Palette.surface,
                 in: RoundedRectangle(cornerRadius: PodaTheme.Metrics.cardRadius, style: .continuous)
