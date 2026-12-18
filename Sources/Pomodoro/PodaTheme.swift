@@ -21,6 +21,9 @@ enum PodaTheme {
 
     enum Metrics {
         static let panelWidth: CGFloat = 264
+        /// Tall enough for the settings page, so switching pages never resizes
+        /// the window or moves the bottom bar.
+        static let panelMinHeight: CGFloat = 411
         static let panelPadding: CGFloat = 14
         static let ringSize: CGFloat = 112
         static let ringStroke: CGFloat = 7
@@ -173,7 +176,9 @@ struct PodaIconButtonStyle: ButtonStyle {
     }
 }
 
-/// Text action used by the bottom bar and settings actions.
+/// Text action used by the bottom bar. No hover fill: over the menu bar
+/// material a translucent capsule picks up the desktop colour and reads as a
+/// coloured blob, so feedback is limited to press scale/opacity.
 struct PodaTextButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         StyleBody(configuration: configuration)
@@ -181,19 +186,14 @@ struct PodaTextButtonStyle: ButtonStyle {
 
     private struct StyleBody: View {
         let configuration: ButtonStyleConfiguration
-        @State private var hovering = false
 
         var body: some View {
             configuration.label
-                .padding(.horizontal, 7)
-                .padding(.vertical, 3)
-                .background(
-                    hovering ? PodaTheme.Palette.surface : Color.clear,
-                    in: Capsule()
-                )
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2)
+                .contentShape(Rectangle())
+                .scaleEffect(configuration.isPressed ? 0.97 : 1)
                 .opacity(configuration.isPressed ? 0.7 : 1)
-                .onHover { hovering = $0 }
-                .animation(.easeOut(duration: 0.12), value: hovering)
                 .animation(.easeOut(duration: 0.10), value: configuration.isPressed)
         }
     }

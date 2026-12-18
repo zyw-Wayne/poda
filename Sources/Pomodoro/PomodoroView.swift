@@ -15,11 +15,16 @@ struct PomodoroView: View {
             if showSettings {
                 // --- Settings content ---
                 settingsSection
-                    .transition(.opacity.combined(with: .move(edge: .trailing)))
+                    .transition(.move(edge: .trailing))
             } else {
                 timerSection
-                    .transition(.opacity.combined(with: .move(edge: .leading)))
+                    .frame(maxHeight: .infinity, alignment: .center)
+                    .transition(.move(edge: .leading))
             }
+
+            // The panel keeps the settings height in both pages; the spacer
+            // absorbs the difference so the bottom bar never shifts.
+            Spacer(minLength: 0)
 
             Divider()
 
@@ -50,6 +55,7 @@ struct PomodoroView: View {
         }
         .padding(PodaTheme.Metrics.panelPadding)
         .frame(width: PodaTheme.Metrics.panelWidth)
+        .frame(minHeight: PodaTheme.Metrics.panelMinHeight)
         .animation(.easeInOut(duration: 0.2), value: showSettings)
         .onAppear {
             NotificationManager.shared.requestPermission()
